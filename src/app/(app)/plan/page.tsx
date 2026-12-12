@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PricingTable } from "@/components/pricing-table";
+import { PaymentsNotice } from "@/components/payments-notice";
 import { getSessionUser } from "@/lib/session";
 import { getPlan } from "@/lib/limits";
 import { PlanBadge } from "@/components/plan-badge";
@@ -89,6 +90,9 @@ export default async function PlanPage() {
 
       <div>
         <h2 className="mb-4 text-base font-medium">Change your plan</h2>
+        <div className="mb-4">
+          <PaymentsNotice />
+        </div>
         <PricingTable />
       </div>
 

@@ -187,49 +187,107 @@ export async function generateText(options: AiOptions): Promise<string> {
   });
 }
 
+type SchemaNode = {
+  type?: string;
+  required?: string[];
+  properties?: Record<string, SchemaNode>;
+  items?: SchemaNode;
+};
+
+function asSchemaNode(value: unknown): SchemaNode | null {
+  if (!value || typeof value !== "object") return null;
+  const node = value as SchemaNode;
+  if (!node.type && !node.properties && !node.items) return null;
+  return node;
+}
+
+/**
+ * Walks the schema and the value together and reports every missing required
+ * key, including keys nested inside objects and array items. The provider
+ * does not enforce the schema strictly, so this catches drift like a
+ * "beats" array arriving under a different name.
+ */
+function collectMissingPaths(value: unknown, schema: unknown, path = ""): string[] {
+  const node = asSchemaNode(schema);
+  if (!node) return [];
+
+  const missing: string[] = [];
+
+  if (node.type === "object" || node.properties) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) {
+      return [`${path || "root"} (expected an object)`];
+    }
+    const record = value as Record<string, unknown>;
+    for (const key of node.required ?? []) {
+      if (!(key in record) || record[key] === null || record[key] === undefined) {
+        missing.push(path ? `${path}.${key}` : key);
+        continue;
+      }
+      const childSchema = node.properties?.[key];
+      if (childSchema) {
+        missing.push(...collectMissingPaths(record[key], childSchema, path ? `${path}.${key}` : key));
+      }
+    }
+    return missing;
+  }
+
+  if (node.type === "array") {
+    if (!Array.isArray(value)) {
+      return [`${path || "root"} (expected an array)`];
+    }
+    if (!node.items) return missing;
+    value.forEach((item, index) => {
+      missing.push(...collectMissingPaths(item, node.items, `${path}[${index}]`));
+    });
+    return missing;
+  }
+
+  return missing;
+}
+
 /**
  * Generates a JSON object matching the given schema. The output is checked
- * against the schema's required keys; if the model drifts, it is asked again
- * with an explicit correction prompt.
+ * against every required key in the schema, nested ones included; if the model
+ * drifts, it is asked again with an explicit correction prompt.
  */
 export async function generateJson<T>(options: AiOptions): Promise<T> {
   const schema = options.schema;
-  const required = Array.isArray(schema?.required)
-    ? (schema.required as string[])
-    : [];
 
-  const enforce = `${options.system} Your entire reply must be one valid JSON object that matches this schema, with no prose, no markdown and no code fences. Fill every required key with real, specific content.`;
+  const enforce = `${options.system} Your entire reply must be one valid JSON object that matches this schema, with no prose, no markdown and no code fences. Fill every required key with real, specific content and use exactly the key names given in the schema.`;
 
   let raw = await generateText({ ...options, system: enforce });
 
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < 3; attempt++) {
     const parsed = extractJson(raw);
     if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-      const obj = parsed as Record<string, unknown>;
-      const missing = required.filter((key) => !(key in obj));
-      if (missing.length === 0) return obj as T;
-      if (attempt === 1) break;
+      const missing = collectMissingPaths(parsed, schema);
+      if (missing.length === 0) return parsed as T;
+      if (attempt === 2) break;
 
       raw = await generateText({
         system:
-          "You output valid JSON only. No prose, no markdown, no code fences.",
-        prompt: `Your previous reply was missing these required keys: ${missing.join(", ")}.\n\nReturn the full JSON object again with every required key present and valid values.\n\nPrevious reply:\n${raw.slice(0, 9000)}`,
+          "You output valid JSON only. No prose, no markdown, no code fences. Keep the exact key names from the schema.",
+        prompt: `Your previous reply did not match the schema. These paths were missing or the wrong shape: ${missing.slice(0, 20).join(", ")}.\n\nReturn the full JSON object again with every required key present and valid values, using exactly those key names.\n\nPrevious reply:\n${raw.slice(0, 9000)}`,
         temperature: 0,
-        maxTokens: 4096,
+        maxTokens: options.maxTokens ?? 4096,
       });
       continue;
     }
 
-    if (attempt === 1) break;
+    if (attempt === 2) break;
     raw = await generateText({
       system:
         "You convert text into valid JSON. Reply with the JSON object only, no prose, no code fences. Never truncate the object.",
       prompt: `The following text was meant to be a single JSON object. Return it as valid JSON with the same keys and values. Keep every field complete and shorten long strings if needed.\n\n${raw.slice(0, 9000)}`,
       temperature: 0,
-      maxTokens: 4096,
+      maxTokens: options.maxTokens ?? 4096,
     });
   }
 
+  console.error(
+    "wealthos ai json generation failed",
+    JSON.stringify({ length: raw.length, tail: raw.slice(-200) }),
+  );
   throw new Error(
     "The AI did not return a complete result. Try again, or use a shorter brief so the answer fits in one response.",
   );

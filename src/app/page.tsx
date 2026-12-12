@@ -197,10 +197,10 @@ export default function HomePage() {
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               {[
-                { label: "Revenue (actual)", value: "₹84,500" },
-                { label: "Expenses (actual)", value: "₹21,300" },
-                { label: "Profit (actual)", value: "₹63,200" },
-                { label: "Revenue (projection)", value: "₹120,000" },
+                { label: "Revenue (actual)", value: "₹0" },
+                { label: "Expenses (actual)", value: "₹0" },
+                { label: "Profit (actual)", value: "₹0" },
+                { label: "Revenue (projection)", value: "₹0" },
               ].map((card) => (
                 <div key={card.label} className="rounded-xl border border-border bg-background/60 p-4">
                   <p className="text-xs text-muted-foreground">{card.label}</p>
@@ -208,8 +208,8 @@ export default function HomePage() {
                 </div>
               ))}
               <p className="text-xs text-muted-foreground sm:col-span-2">
-                Illustrative layout only — every figure in WEALTHOS comes from your own
-                entries.
+                Every dashboard starts at zero. Actual figures appear only after you record
+                them, and projections stay separate from actuals.
               </p>
             </div>
           </div>

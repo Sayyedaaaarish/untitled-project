@@ -11,6 +11,26 @@ const updateSchema = z.object({
   favorite: z.boolean().optional(),
 });
 
+export async function GET(
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  try {
+    const user = await requireUser();
+    const { id } = await params;
+    const [project] = await db
+      .select()
+      .from(projects)
+      .where(and(eq(projects.id, id), eq(projects.userId, user.id)));
+    if (!project) {
+      return ok({ error: "Project not found." }, { status: 404 });
+    }
+    return ok({ project });
+  } catch (error) {
+    return fail(error);
+  }
+}
+
 export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> },

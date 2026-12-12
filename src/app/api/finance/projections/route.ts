@@ -11,6 +11,24 @@ const schema = z.object({
   month: z.string().regex(/^\d{4}-\d{2}$/, "Use a YYYY-MM month."),
 });
 
+export async function GET(request: Request) {
+  try {
+    const user = await requireUser();
+    const month = new URL(request.url).searchParams.get("month");
+    const rows = await db
+      .select()
+      .from(projections)
+      .where(
+        month
+          ? and(eq(projections.userId, user.id), eq(projections.month, month))
+          : eq(projections.userId, user.id),
+      );
+    return ok({ projections: rows });
+  } catch (error) {
+    return fail(error);
+  }
+}
+
 export async function POST(request: Request) {
   try {
     const user = await requireUser();

@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { generateJson } from "@/lib/ai";
-import { ideasPrompt, type Idea } from "@/lib/ai-prompts";
+import {
+  ideasPrompt,
+  type Idea,
+  type IdeaCore,
+  type IdeaPlaybook,
+} from "@/lib/ai-prompts";
 import { allowAi, fail, ok, parseBody } from "@/lib/api";
 
 const schema = z.object({
@@ -19,13 +24,21 @@ export async function POST(request: Request) {
 
     const ideas: Idea[] = [];
     for (let i = 0; i < input.count; i++) {
-      const idea = await generateJson<Idea>({
-        system: ideasPrompt.system,
-        prompt: ideasPrompt.build({ ...input, market: input.market }),
-        schema: ideasPrompt.schema,
+      const core = await generateJson<IdeaCore>({
+        system: ideasPrompt.core.system,
+        prompt: ideasPrompt.core.build({ ...input, market: input.market }),
+        schema: ideasPrompt.core.schema,
         temperature: 0.85,
+        maxTokens: 3000,
       });
-      ideas.push(idea);
+      const playbook = await generateJson<IdeaPlaybook>({
+        system: ideasPrompt.playbook.system,
+        prompt: ideasPrompt.playbook.build(core, { ...input, market: input.market }),
+        schema: ideasPrompt.playbook.schema,
+        temperature: 0.7,
+        maxTokens: 5000,
+      });
+      ideas.push({ ...core, ...playbook });
     }
     return ok({ ideas });
   } catch (error) {

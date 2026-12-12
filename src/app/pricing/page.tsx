@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PricingTable } from "@/components/pricing-table";
+import { PaymentsNotice } from "@/components/payments-notice";
 import { Button } from "@/components/ui/button";
 import { SiteHeader } from "@/components/site-header";
 
@@ -22,6 +23,9 @@ export default function PricingPage() {
             Every limit below is enforced on your account, so you always know where you
             stand.
           </p>
+        </div>
+        <div className="mx-auto mt-8 max-w-2xl">
+          <PaymentsNotice />
         </div>
         <div className="mt-10">
           <PricingTable />

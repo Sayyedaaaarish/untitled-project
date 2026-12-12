@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { BusinessBuilder } from "./business-builder";
 
 export const metadata: Metadata = {
@@ -16,7 +17,9 @@ export default function BuilderPage() {
           you can follow week by week.
         </p>
       </div>
-      <BusinessBuilder />
+      <Suspense fallback={null}>
+        <BusinessBuilder />
+      </Suspense>
     </div>
   );
 }

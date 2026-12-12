@@ -9,7 +9,7 @@ export type IdeaInput = {
   market?: string;
 };
 
-export type Idea = {
+export type IdeaCore = {
   name: string;
   tagline: string;
   description: string;
@@ -22,7 +22,27 @@ export type Idea = {
   timeToFirstSale: string;
 };
 
-const ideaSchema: JsonSchema = {
+export type IdeaPlaybook = {
+  startupCost: { total: string; items: string[] };
+  sevenDayPlan: string[];
+  firstTenCustomers: string[];
+  freeTools: string[];
+  profitMargins: {
+    grossMargin: string;
+    netMargin: string;
+    monthlyExpenses: string[];
+    note: string;
+  };
+  risks: string[];
+  competitorAnalysis: { competitors: string[]; yourEdge: string };
+  validationStrategy: { steps: string[]; successCriteria: string; spendLimit: string };
+  differentiation: string[];
+  revenueRealityCheck: string;
+};
+
+export type Idea = IdeaCore & IdeaPlaybook;
+
+const ideaCoreSchema: JsonSchema = {
   type: "object",
   properties: {
     name: { type: "string" },
@@ -50,24 +70,124 @@ const ideaSchema: JsonSchema = {
   ],
 };
 
+const ideaPlaybookSchema: JsonSchema = {
+  type: "object",
+  properties: {
+    startupCost: {
+      type: "object",
+      properties: {
+        total: { type: "string" },
+        items: { type: "array", items: { type: "string" } },
+      },
+      required: ["total", "items"],
+    },
+    sevenDayPlan: { type: "array", items: { type: "string" } },
+    firstTenCustomers: { type: "array", items: { type: "string" } },
+    freeTools: { type: "array", items: { type: "string" } },
+    profitMargins: {
+      type: "object",
+      properties: {
+        grossMargin: { type: "string" },
+        netMargin: { type: "string" },
+        monthlyExpenses: { type: "array", items: { type: "string" } },
+        note: { type: "string" },
+      },
+      required: ["grossMargin", "netMargin", "monthlyExpenses", "note"],
+    },
+    risks: { type: "array", items: { type: "string" } },
+    competitorAnalysis: {
+      type: "object",
+      properties: {
+        competitors: { type: "array", items: { type: "string" } },
+        yourEdge: { type: "string" },
+      },
+      required: ["competitors", "yourEdge"],
+    },
+    validationStrategy: {
+      type: "object",
+      properties: {
+        steps: { type: "array", items: { type: "string" } },
+        successCriteria: { type: "string" },
+        spendLimit: { type: "string" },
+      },
+      required: ["steps", "successCriteria", "spendLimit"],
+    },
+    differentiation: { type: "array", items: { type: "string" } },
+    revenueRealityCheck: { type: "string" },
+  },
+  required: [
+    "startupCost",
+    "sevenDayPlan",
+    "firstTenCustomers",
+    "freeTools",
+    "profitMargins",
+    "risks",
+    "competitorAnalysis",
+    "validationStrategy",
+    "differentiation",
+    "revenueRealityCheck",
+  ],
+};
+
+const IDEA_CORE_SYSTEM =
+  "You are a pragmatic business strategist who has launched and run small online businesses in India. You produce concrete, viable business ideas for people starting from modest budgets. Every number must be a realistic estimate in INR based on typical Indian market prices, never an optimistic fantasy, and revenue figures must always be described as estimates or ranges that depend on execution, never as guaranteed income. Be specific and commercially realistic; never pad with generic filler. Keep the complete JSON object under 2200 characters: the description under 35 words and every other string under 20 words. Reply with JSON only.";
+
+const IDEA_PLAYBOOK_SYSTEM =
+  "You are a hands-on business coach who writes short, practical launch playbooks for Indian solo founders. Numbers are realistic INR estimates, never guarantees. Be specific and never pad with filler. Keep the complete JSON object under 4200 characters: each array item to one short clause of at most 14 words, and every other string under 20 words. Reply with JSON only.";
+
 export const ideasPrompt = {
-  system:
-    "You are a pragmatic business strategist. You generate concrete, viable online business ideas for people starting from modest budgets. Be specific and commercially realistic; never pad with generic filler. Reply with JSON only.",
-  schema: ideaSchema,
-  build(input: IdeaInput): string {
-    return [
-      `Generate one business idea.`,
-      `Skills: ${input.skills || "not specified"}`,
-      `Interests: ${input.interests || "not specified"}`,
-      `Monthly budget: ${input.budget || "not specified"}`,
-      `Hours available per week: ${input.time || "not specified"}`,
-      `Preferred market: ${input.market || "any"}`,
-      `The idea must be launchable with that budget and time. Estimate monthly revenue as a realistic range in INR.`,
-    ].join("\n");
+  core: {
+    system: IDEA_CORE_SYSTEM,
+    schema: ideaCoreSchema,
+    build(input: IdeaInput): string {
+      return [
+        `Generate one business idea.`,
+        `Skills: ${input.skills || "not specified"}`,
+        `Interests: ${input.interests || "not specified"}`,
+        `Monthly budget: ${input.budget || "not specified"}`,
+        `Hours available per week: ${input.time || "not specified"}`,
+        `Preferred market: ${input.market || "any"}`,
+        `The idea must be genuinely launchable with that budget and time.`,
+        `- monetization: 3 short pricing or revenue lines.`,
+        `- firstSteps: 3 short steps to start.`,
+        `- estimatedMonthlyRevenue: a conservative INR range assuming modest early traction, phrased as an estimate, for example "Est. INR 8,000-20,000 per month once 10 customers are active".`,
+        `- competition: who already serves these customers and how.`,
+      ].join("\n");
+    },
+  },
+  playbook: {
+    system: IDEA_PLAYBOOK_SYSTEM,
+    schema: ideaPlaybookSchema,
+    build(core: IdeaCore, input: IdeaInput): string {
+      return [
+        `Write the launch playbook for this business idea.`,
+        `Name: ${core.name}`,
+        `Tagline: ${core.tagline}`,
+        `Description: ${core.description}`,
+        `Target customers: ${core.targetCustomers}`,
+        `Monetization: ${core.monetization.join("; ")}`,
+        `Monthly budget: ${input.budget || "not specified"}`,
+        `Hours available per week: ${input.time || "not specified"}`,
+        `Market: ${input.market || "any"}`,
+        `Requirements (every item must be a single string in the matching array):`,
+        `- startupCost: a realistic total in INR plus 3 to 4 line items, each written as "Item — INR amount".`,
+        `- sevenDayPlan: exactly 7 strings, one per day, each written as "Day N — focus: action; action".`,
+        `- firstTenCustomers: exactly 10 strings, each written as "Step N — Channel: specific action that reaches one customer".`,
+        `- freeTools: 4 to 5 strings, each written as "Purpose: free tool, free tool".`,
+        `- profitMargins: grossMargin and netMargin as realistic ranges, monthlyExpenses strings written as "Expense — INR amount per month", and a short note on what drives margin.`,
+        `- risks: 3 to 4 strings, each written as "Risk — impact; mitigate by X".`,
+        `- competitorAnalysis.competitors: 3 strings naming real competitor types, each written as "Name — strength; weakness".`,
+        `- competitorAnalysis.yourEdge: the specific edge this business can own.`,
+        `- validationStrategy.steps: 3 to 4 cheap steps to test demand before spending money.`,
+        `- validationStrategy.successCriteria: the go or no-go signal, and spendLimit: the maximum INR to spend on validation.`,
+        `- differentiation: exactly 3 strings, each a specific way this business stands out.`,
+        `- revenueRealityCheck: two short sentences on what must happen for the estimated range to be reached and what could make it lower.`,
+      ].join("\n");
+    },
   },
 };
 
-export type BusinessPlan = {
+export type BusinessPlanCore = {
   executiveSummary: string;
   businessModel: string;
   brandName: string;
@@ -80,7 +200,11 @@ export type BusinessPlan = {
   risks: string[];
 };
 
-const businessPlanSchema: JsonSchema = {
+export type BusinessPlan = BusinessPlanCore & {
+  dayByDayLaunchPlan: { day: string; action: string; doneWhen: string }[];
+};
+
+const businessPlanCoreSchema: JsonSchema = {
   type: "object",
   properties: {
     executiveSummary: { type: "string" },
@@ -137,12 +261,50 @@ const businessPlanSchema: JsonSchema = {
   ],
 };
 
+const dayByDaySchema: JsonSchema = {
+  type: "object",
+  properties: {
+    dayByDayLaunchPlan: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          day: { type: "string" },
+          action: { type: "string" },
+          doneWhen: { type: "string" },
+        },
+        required: ["day", "action", "doneWhen"],
+      },
+    },
+  },
+  required: ["dayByDayLaunchPlan"],
+};
+
 export const businessPlanPrompt = {
-  system:
-    "You are a business architect who turns an idea into a launchable plan. Every recommendation must be concrete. Prices are in INR. Reply with JSON only.",
-  schema: businessPlanSchema,
-  build(idea: string): string {
-    return `Turn this business idea into a complete business plan:\n\n${idea}`;
+  core: {
+    system:
+      "You are a business architect who turns an idea into a launchable plan. Every recommendation must be concrete and consistent with the idea details you are given, including the stated budget, hours available and startup cost. Prices and costs are in INR. Revenue and profit figures are estimates that depend on execution, never guaranteed income. Keep the complete JSON object under 3200 characters: every string under 22 words and each array item to one short clause. Reply with JSON only.",
+    schema: businessPlanCoreSchema,
+    build(idea: string, context?: string): string {
+      return [
+        `Turn this business idea into a complete business plan:\n\n${idea}`,
+        context ? `\n\nDetails from the idea generator to stay consistent with:\n${context}` : "",
+      ].join("");
+    },
+  },
+  dayByDay: {
+    system:
+      "You are a launch coach who writes short daily actions for solo founders. Each day must fit a normal week of work and end with a checkable outcome. Reply with JSON only.",
+    schema: dayByDaySchema,
+    build(core: BusinessPlanCore, idea: string): string {
+      return [
+        `Write the 14-day launch plan for this business.`,
+        `Business: ${core.brandName} — ${core.brandTagline}`,
+        `Brand: ${core.businessModel}`,
+        `Idea: ${idea}`,
+        `Return exactly 14 entries, Day 1 through Day 14. Each day has one action of at most 16 words and one "doneWhen" outcome of at most 12 words.`,
+      ].join("\n");
+    },
   },
 };
 
@@ -199,10 +361,15 @@ const digitalProductSchema: JsonSchema = {
 
 export const digitalProductPrompt = {
   system:
-    "You are a digital product strategist and copywriter. You design ebooks, templates, guides and planners that a solo creator can actually produce and sell. Reply with JSON only.",
+    "You are a digital product strategist and copywriter. You design ebooks, templates, guides and planners that a solo creator can actually produce and sell. All prices must be written in Indian rupees using the INR symbol (for example INR 499 or ₹499), never in dollars or other currencies. Reply with JSON only.",
   schema: digitalProductSchema,
   build(topic: string, productType: string): string {
-    return `Create a digital product.\nTopic: ${topic}\nProduct type: ${productType}`;
+    return [
+      `Create a digital product.`,
+      `Topic: ${topic}`,
+      `Product type: ${productType}`,
+      `The price suggestion must be in INR, realistic for an Indian creator, and explain why that price fits the format.`,
+    ].join("\n");
   },
 };
 
@@ -354,9 +521,13 @@ const marketingKitSchema: JsonSchema = {
 
 export const marketingPrompt = {
   system:
-    "You are a performance marketing strategist. Copy is platform-native, specific and free of clichés. Reply with JSON only.",
+    "You are a performance marketing strategist. Copy must be platform-native, specific and free of clichés. When you mention a price or budget, write it in Indian rupees (INR or ₹), never in dollars. Reply with JSON only.",
   schema: marketingKitSchema,
   build(business: string, focus: string): string {
-    return `Build a marketing kit for this business:\n\n${business}\n\nFocus on: ${focus || "launch awareness and first sales"}`;
+    return [
+      `Build a marketing kit for this business:\n\n${business}`,
+      `\n\nFocus on: ${focus || "launch awareness and first sales"}`,
+      `\nThe videoScript must contain a duration and a beats array; each beat has a time, a scene and a voiceover.`,
+    ].join("");
   },
 };

@@ -17,6 +17,7 @@ type Project = {
   summary: string | null;
   favorite: boolean;
   updatedAt: string;
+  content?: Record<string, unknown>;
 };
 
 const KIND_LABELS: Record<string, string> = {
@@ -34,6 +35,25 @@ export function ProjectsList() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [active, setActive] = useState<Project | null>(null);
+  const [detail, setDetail] = useState<Project | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState<string | null>(null);
+
+  async function openProject(project: Project) {
+    setActive(project);
+    setDetail(null);
+    setDetailError(null);
+    setDetailLoading(true);
+    const { data, error: apiError } = await getJson<{ project: Project }>(
+      `/api/projects/${project.id}`,
+    );
+    setDetailLoading(false);
+    if (apiError) {
+      setDetailError(apiError);
+      return;
+    }
+    setDetail(data?.project ?? project);
+  }
 
   const load = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
@@ -172,7 +192,7 @@ export function ProjectsList() {
                           variant="outline"
                           size="sm"
                           className="rounded-lg"
-                          onClick={() => setActive(project)}
+                            onClick={() => openProject(project)}
                         >
                           View
                         </Button>
@@ -204,9 +224,20 @@ export function ProjectsList() {
                   Close
                 </Button>
               </div>
-              <pre className="scrollbar-thin overflow-x-auto rounded-lg border border-border bg-background/60 p-4 text-xs leading-relaxed text-muted-foreground">
-                {JSON.stringify(active, null, 2)}
-              </pre>
+              {detailError ? (
+                <p role="alert" className="text-sm text-destructive">
+                  {detailError}
+                </p>
+              ) : null}
+              {detailLoading ? (
+                <div className="shimmer h-40 w-full rounded-lg" />
+              ) : detail?.content ? (
+                <pre className="scrollbar-thin max-h-[50vh] overflow-auto rounded-lg border border-border bg-background/60 p-4 text-xs leading-relaxed text-muted-foreground">
+                  {JSON.stringify(detail.content, null, 2)}
+                </pre>
+              ) : (
+                <p className="text-sm text-muted-foreground">This project has no saved content.</p>
+              )}
               <Button
                 variant="outline"
                 className="rounded-lg"

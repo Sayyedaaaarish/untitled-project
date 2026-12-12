@@ -41,6 +41,20 @@ import { formatCompactInr, formatInr } from "@/lib/format";
 import { useSession } from "@/lib/auth-client";
 import { UsageMeter } from "@/components/usage-meter";
 
+type Projection = {
+  id: string;
+  type: "revenue" | "expense";
+  category: string;
+  amount: number;
+  month: string;
+};
+
+type Target = {
+  month: string;
+  revenueTarget: number;
+  profitTarget: number;
+};
+
 type Finance = {
   month: string;
   actual: {
@@ -99,6 +113,15 @@ export function WealthDashboard() {
   const [entryError, setEntryError] = useState<string | null>(null);
   const [savingEntry, setSavingEntry] = useState(false);
 
+  const [projections, setProjections] = useState<Projection[]>([]);
+  const [targets, setTargets] = useState<Target | null>(null);
+  const [projectionOpen, setProjectionOpen] = useState(false);
+  const [projectionType, setProjectionType] = useState<"revenue" | "expense">("revenue");
+  const [projectionCategory, setProjectionCategory] = useState("");
+  const [projectionAmount, setProjectionAmount] = useState("");
+  const [projectionError, setProjectionError] = useState<string | null>(null);
+  const [savingProjection, setSavingProjection] = useState(false);
+
   const load = useCallback(
     async (isRefresh = false) => {
       if (isRefresh) setRefreshing(true);
@@ -107,6 +130,10 @@ export function WealthDashboard() {
       const { data, error: apiError } = await getJson<Finance>(
         `/api/finance?month=${month}`,
       );
+      const [projectionRes, targetRes] = await Promise.all([
+        getJson<{ projections: Projection[] }>(`/api/finance/projections?month=${month}`),
+        getJson<{ targets: Target[] }>(`/api/finance/targets?month=${month}`),
+      ]);
       setLoading(false);
       setRefreshing(false);
       if (apiError) {
@@ -114,6 +141,8 @@ export function WealthDashboard() {
         return;
       }
       setFinance(data ?? null);
+      setProjections(projectionRes.data?.projections ?? []);
+      setTargets(targetRes.data?.targets?.[0] ?? null);
     },
     [month],
   );
@@ -126,6 +155,12 @@ export function WealthDashboard() {
     }
     load();
   }, [load, session, sessionPending]);
+
+  useEffect(() => {
+    if (!targets) return;
+    setTargetRevenue(targets.revenueTarget ? String(targets.revenueTarget / 100) : "");
+    setTargetProfit(targets.profitTarget ? String(targets.profitTarget / 100) : "");
+  }, [targets]);
 
   async function saveTarget(event: React.FormEvent) {
     event.preventDefault();
@@ -173,6 +208,36 @@ export function WealthDashboard() {
     setEntryCategory("");
     setEntryAmount("");
     setEntryNote("");
+    load(true);
+  }
+
+  async function addProjection(event: React.FormEvent) {
+    event.preventDefault();
+    setProjectionError(null);
+    const amount = Number(projectionAmount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setProjectionError("Enter an amount greater than zero.");
+      return;
+    }
+    if (!projectionCategory.trim()) {
+      setProjectionError("Add a category so you can group this later.");
+      return;
+    }
+    setSavingProjection(true);
+    const { error: apiError } = await postJson("/api/finance/projections", {
+      type: projectionType,
+      category: projectionCategory.trim(),
+      amount: Math.round(amount * 100),
+      month,
+    });
+    setSavingProjection(false);
+    if (apiError) {
+      setProjectionError(apiError);
+      return;
+    }
+    setProjectionOpen(false);
+    setProjectionCategory("");
+    setProjectionAmount("");
     load(true);
   }
 
@@ -358,10 +423,38 @@ export function WealthDashboard() {
       <UsageMeter />
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <MetricCard label="Revenue (actual)" value={formatInr(actual?.revenue ?? 0)} icon={ArrowUpRight} tone="positive" />
-        <MetricCard label="Expenses (actual)" value={formatInr(actual?.expenses ?? 0)} icon={ArrowDownRight} tone="negative" />
-        <MetricCard label="Profit (actual)" value={formatInr(actual?.profit ?? 0)} icon={TrendingUp} tone={actual && actual.profit >= 0 ? "positive" : "negative"} />
-        <MetricCard label="Revenue (projection)" value={formatInr(projection?.revenue ?? 0)} icon={Target} tone="muted" />
+        <MetricCard
+          label="Revenue (actual)"
+          value={formatInr(actual?.revenue ?? 0)}
+          icon={ArrowUpRight}
+          tone="positive"
+          hint={actual?.count ? "From your recorded entries" : "No entries recorded yet"}
+        />
+        <MetricCard
+          label="Expenses (actual)"
+          value={formatInr(actual?.expenses ?? 0)}
+          icon={ArrowDownRight}
+          tone="negative"
+          hint={actual?.count ? "From your recorded entries" : "No entries recorded yet"}
+        />
+        <MetricCard
+          label="Profit (actual)"
+          value={formatInr(actual?.profit ?? 0)}
+          icon={TrendingUp}
+          tone={actual && actual.profit >= 0 ? "positive" : "negative"}
+          hint={actual?.count ? "Revenue minus expenses" : "No entries recorded yet"}
+        />
+        <MetricCard
+          label="Revenue (projection)"
+          value={projections.length ? formatInr(projection?.revenue ?? 0) : "Not set"}
+          icon={Target}
+          tone="muted"
+          hint={
+            projections.length
+              ? "What you expect — not actual money"
+              : "Add a projection to compare it with actuals"
+          }
+        />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
@@ -477,14 +570,160 @@ export function WealthDashboard() {
                   Actual profit this month:{" "}
                   <span className="text-foreground">{formatInr(actual.profit)}</span>
                 </p>
-                <p className="mt-2 text-xs text-muted-foreground">
-                  Add a target above to see progress against it.
-                </p>
+                {targets && targets.revenueTarget > 0 ? (
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    Against a target of {formatInr(targets.revenueTarget)} revenue and{" "}
+                    {formatInr(targets.profitTarget)} profit.
+                  </p>
+                ) : (
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    Add a target above to see progress against it.
+                  </p>
+                )}
               </div>
             ) : null}
           </CardContent>
         </Card>
       </div>
+
+      <Card className="surface">
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <CardTitle className="text-base">Projections for this month</CardTitle>
+              <p className="mt-1 text-sm text-muted-foreground">
+                What you expect to earn and spend. These are estimates you set — they are never
+                counted as actual money.
+              </p>
+            </div>
+            <Dialog open={projectionOpen} onOpenChange={setProjectionOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline" className="rounded-lg">
+                  <Plus className="mr-2 h-4 w-4" aria-hidden />
+                  Add projection
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <form onSubmit={addProjection}>
+                  <DialogHeader>
+                    <DialogTitle>Add a projection</DialogTitle>
+                    <DialogDescription>
+                      A forward-looking estimate for {month}, kept separate from actuals.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-4 py-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="projectionType">Type</Label>
+                      <Tabs
+                        value={projectionType}
+                        onValueChange={(v) => setProjectionType(v as "revenue" | "expense")}
+                      >
+                        <TabsList>
+                          <TabsTrigger value="revenue">Expected revenue</TabsTrigger>
+                          <TabsTrigger value="expense">Expected expense</TabsTrigger>
+                        </TabsList>
+                      </Tabs>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="projectionCategory">Category</Label>
+                      <Input
+                        id="projectionCategory"
+                        placeholder="Course sales, software, ads"
+                        value={projectionCategory}
+                        onChange={(e) => setProjectionCategory(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="projectionAmount">Amount (₹)</Label>
+                      <Input
+                        id="projectionAmount"
+                        type="number"
+                        inputMode="decimal"
+                        min="1"
+                        step="1"
+                        placeholder="25000"
+                        value={projectionAmount}
+                        onChange={(e) => setProjectionAmount(e.target.value)}
+                        required
+                      />
+                    </div>
+                    {projectionError ? (
+                      <p role="alert" className="text-sm text-destructive">
+                        {projectionError}
+                      </p>
+                    ) : null}
+                  </div>
+                  <DialogFooter>
+                    <Button type="submit" disabled={savingProjection} className="rounded-lg">
+                      {savingProjection ? "Saving…" : "Save projection"}
+                    </Button>
+                  </DialogFooter>
+                </form>
+              </DialogContent>
+            </Dialog>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {!projections.length ? (
+            <div className="rounded-lg border border-dashed border-border px-4 py-8 text-center">
+              <p className="text-sm font-medium">No projections set</p>
+              <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
+                Add what you expect this month, then compare it with what you actually record.
+              </p>
+            </div>
+          ) : (
+            <>
+              <ul className="divide-y divide-border">
+                {projections.map((p) => (
+                  <li key={p.id} className="flex items-center justify-between gap-3 py-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">{p.category}</p>
+                      <p className="text-xs text-muted-foreground">Projection — estimate only</p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <Badge
+                        variant="outline"
+                        className={
+                          p.type === "revenue"
+                            ? "border-emerald/40 text-emerald-200"
+                            : "border-silver/30 text-silver"
+                        }
+                      >
+                        {p.type === "revenue" ? "expected revenue" : "expected expense"}
+                      </Badge>
+                      <span className="tabular-nums text-sm text-muted-foreground">
+                        {p.type === "revenue" ? "+" : "−"}
+                        {formatInr(p.amount)}
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-4 grid gap-2 sm:grid-cols-3">
+                <div className="rounded-lg border border-border bg-background/50 p-3 text-sm">
+                  <p className="text-xs text-muted-foreground">Projected revenue</p>
+                  <p className="mt-1 font-medium tabular-nums">
+                    {formatInr(projection?.revenue ?? 0)}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-border bg-background/50 p-3 text-sm">
+                  <p className="text-xs text-muted-foreground">Projected expenses</p>
+                  <p className="mt-1 font-medium tabular-nums">
+                    {formatInr(projection?.expenses ?? 0)}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-border bg-background/50 p-3 text-sm">
+                  <p className="text-xs text-muted-foreground">Projected profit</p>
+                  <p className="mt-1 font-medium tabular-nums">
+                    {formatInr(projection?.profit ?? 0)}
+                  </p>
+                </div>
+              </div>
+            </>
+          )}
+        </CardContent>
+      </Card>
 
       <Card className="surface">
         <CardHeader>
@@ -542,11 +781,13 @@ function MetricCard({
   value,
   icon: Icon,
   tone,
+  hint,
 }: {
   label: string;
   value: string;
   icon: typeof ArrowUpRight;
   tone: "positive" | "negative" | "muted";
+  hint?: string;
 }) {
   return (
     <div className="surface p-4">
@@ -564,6 +805,7 @@ function MetricCard({
         />
       </div>
       <p className="mt-2 text-2xl font-semibold tabular-nums">{value}</p>
+      {hint ? <p className="mt-1 text-xs text-muted-foreground">{hint}</p> : null}
     </div>
   );
 }
