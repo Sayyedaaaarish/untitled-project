@@ -4,6 +4,7 @@ import { PricingTable } from "@/components/pricing-table";
 import { PaymentsNotice } from "@/components/payments-notice";
 import { Button } from "@/components/ui/button";
 import { SiteHeader } from "@/components/site-header";
+import { livePaymentsEnabled } from "@/lib/payments";
 
 export const metadata: Metadata = {
   title: "Pricing — WEALTHOS",
@@ -28,7 +29,7 @@ export default function PricingPage() {
           <PaymentsNotice />
         </div>
         <div className="mt-10">
-          <PricingTable />
+          <PricingTable livePaymentsEnabled={livePaymentsEnabled()} />
         </div>
         <div className="mt-12 flex justify-center">
           <Button asChild variant="outline" className="rounded-lg">

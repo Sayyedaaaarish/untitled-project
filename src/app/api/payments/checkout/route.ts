@@ -3,7 +3,8 @@ import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { purchases } from "@/lib/schema";
 import { fail, ok, parseBody, requireUser } from "@/lib/api";
-import { getProduct, razorpayConfigured, razorpayRequest } from "@/lib/products";
+import { getProduct, razorpayRequest } from "@/lib/products";
+import { livePaymentsEnabled, RAZORPAY_PROVIDER } from "@/lib/payments";
 
 const schema = z.object({
   purchaseId: z.string().min(1),
@@ -14,6 +15,15 @@ type RazorpayPlan = { id: string };
 export async function POST(request: Request) {
   try {
     const user = await requireUser();
+    if (!livePaymentsEnabled()) {
+      return ok(
+        {
+          error:
+            "Real checkout is not enabled on this deployment. Razorpay needs a verified merchant and live server credentials before any payment can be processed. Pro is coming soon.",
+        },
+        { status: 503 },
+      );
+    }
     const input = await parseBody(request, schema);
 
     const [purchase] = await db
@@ -26,13 +36,10 @@ export async function POST(request: Request) {
     if (purchase.status === "paid") {
       return ok({ error: "This purchase is already complete." }, { status: 409 });
     }
-    if (!razorpayConfigured()) {
+    if (purchase.provider !== RAZORPAY_PROVIDER) {
       return ok(
-        {
-          error:
-            "Payments are not enabled on this deployment yet. Connect Razorpay in the workspace to activate checkout.",
-        },
-        { status: 503 },
+        { error: "Simulated purchases cannot be sent to the payment provider." },
+        { status: 400 },
       );
     }
 
@@ -68,11 +75,12 @@ export async function POST(request: Request) {
 
     const planId = process.env.RAZORPAY_PLAN_ID_PRO;
     let subscriptionPlanId = planId;
+    const isAnnual = product.id === "wealthos-pro-annual";
     if (!subscriptionPlanId) {
       const created = await razorpayRequest<RazorpayPlan>("/plans", {
         method: "POST",
         body: {
-          period: "monthly",
+          period: isAnnual ? "yearly" : "monthly",
           interval: 1,
           item: { name: product.name, amount: purchase.amount, currency: purchase.currency },
           description: product.description,
@@ -84,7 +92,7 @@ export async function POST(request: Request) {
       method: "POST",
       body: {
         plan_id: subscriptionPlanId,
-        total_count: 12,
+        total_count: isAnnual ? 1 : 12,
         customer_notify: true,
         notes: { purchaseId: purchase.id },
       },

@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { purchases } from "@/lib/schema";
 import { fail, ok, parseBody, requireUser } from "@/lib/api";
 import { getProduct } from "@/lib/products";
+import { livePaymentsEnabled, RAZORPAY_PROVIDER } from "@/lib/payments";
 
 const schema = z.object({
   productId: z.string().min(1),
@@ -25,6 +26,15 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const user = await requireUser();
+    if (!livePaymentsEnabled()) {
+      return ok(
+        {
+          error:
+            "Real checkout is not enabled on this deployment. Pro is coming soon — use the simulated TEST checkout for development testing.",
+        },
+        { status: 503 },
+      );
+    }
     const input = await parseBody(request, schema);
     const product = getProduct(input.productId);
     if (!product || !product.active) {
@@ -54,7 +64,7 @@ export async function POST(request: Request) {
       amount: Math.round(product.amountInr * 100),
       currency: "INR",
       status: "created",
-      provider: "razorpay",
+      provider: RAZORPAY_PROVIDER,
       providerRef: null,
       createdAt: new Date(),
       updatedAt: new Date(),

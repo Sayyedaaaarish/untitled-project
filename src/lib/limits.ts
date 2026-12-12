@@ -2,6 +2,7 @@ import "server-only";
 import { eq, and } from "drizzle-orm";
 import { db } from "./db";
 import { usageCounters, purchases } from "./schema";
+import { RAZORPAY_PROVIDER } from "./payments";
 
 export type Plan = "free" | "pro";
 
@@ -21,17 +22,29 @@ export function currentMonth(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 }
 
-/** Reads the user's live plan from paid subscriptions in the database. */
+/**
+ * Reads the user's live plan.
+ *
+ * Pro is granted only by a real, captured Razorpay payment. Simulated (TEST)
+ * purchases are ignored here, so a simulated checkout can never activate a paid
+ * subscription.
+ */
 export async function getPlan(userId: string): Promise<Plan> {
   const rows = await db
-    .select({ status: purchases.status, currentEnd: purchases.currentEnd, type: purchases.type })
+    .select({
+      status: purchases.status,
+      currentEnd: purchases.currentEnd,
+      type: purchases.type,
+      provider: purchases.provider,
+    })
     .from(purchases)
     .where(eq(purchases.userId, userId));
 
   const active = rows.find(
     (r) =>
+      r.provider === RAZORPAY_PROVIDER &&
       r.type === "subscription" &&
-      ["active", "authenticated", "pending"].includes(r.status) &&
+      ["active", "authenticated"].includes(r.status) &&
       (!r.currentEnd || r.currentEnd.getTime() > Date.now()),
   );
   return active ? "pro" : "free";
@@ -97,7 +110,7 @@ export async function assertWithinLimit(userId: string, feature: string): Promis
   if (used >= limit) {
     throw new PlanLimitError(
       plan === "free"
-        ? `You have used all ${limit} free AI generations this month. Upgrade to Pro for more.`
+        ? `You have used all ${limit} free AI generations this month. Pro is coming soon and will raise this limit.`
         : `You have used all ${limit} AI generations this month.`,
     );
   }

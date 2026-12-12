@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { LogOut, Settings, User, CreditCard, ChevronDown } from "lucide-react";
+import { LogOut, Settings, User, CreditCard, ChevronDown, AlertCircle } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,6 +20,7 @@ export function AccountMenu() {
   const { data: session, isPending } = useSession();
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   if (isPending) {
     return <div className="h-9 w-24 animate-pulse rounded-md bg-white/5" aria-hidden />;
@@ -82,14 +83,25 @@ export function AccountMenu() {
           disabled={signingOut}
           onSelect={async () => {
             setSigningOut(true);
-            await authClient.signOut({
-              fetchOptions: { onSuccess: () => router.push("/auth/sign-in") },
-            });
+            setError(null);
+            const { error: signOutError } = await authClient.signOut();
+            setSigningOut(false);
+            if (signOutError) {
+              setError(signOutError.message ?? "We could not sign you out. Try again.");
+              return;
+            }
+            router.push("/auth/sign-in");
             router.refresh();
           }}
         >
           <LogOut className="h-4 w-4" aria-hidden /> {signingOut ? "Signing out…" : "Sign out"}
         </DropdownMenuItem>
+        {error ? (
+          <p role="alert" className="flex items-start gap-2 px-2 py-1.5 text-xs text-destructive">
+            <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+            {error}
+          </p>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );

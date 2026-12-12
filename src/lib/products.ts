@@ -1,4 +1,5 @@
 import "server-only";
+import { livePaymentsEnabled } from "./payments";
 
 export type Product = {
   id: string;
@@ -60,11 +61,13 @@ export function getProduct(id: string): Product | undefined {
   return PRODUCTS.find((p) => p.id === id);
 }
 
+/**
+ * True only when this deployment can actually process a real payment.
+ * Requires an explicit live opt-in, a verified Razorpay merchant and server-side
+ * credentials. Otherwise the app runs entirely in simulated mode.
+ */
 export function razorpayConfigured(): boolean {
-  return Boolean(
-    process.env.RAZORPAY_ACCESS_TOKEN ||
-      (process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET),
-  );
+  return livePaymentsEnabled();
 }
 
 export function razorpayKeyId(): string | undefined {

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useRef, useState } from "react";
 import { Check, Loader2, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -45,6 +46,7 @@ type Plan = {
   features: string[];
   cta: string;
   recommended?: boolean;
+  comingSoon?: boolean;
 };
 
 const PLANS: Plan[] = [
@@ -60,7 +62,7 @@ const PLANS: Plan[] = [
       "Dashboard, learning center and AI assistant",
       "Publish landing pages",
     ],
-    cta: "Your current plan",
+    cta: "Start free",
   },
   {
     id: "wealthos-pro-monthly",
@@ -76,6 +78,7 @@ const PLANS: Plan[] = [
     ],
     cta: "Upgrade to Pro",
     recommended: true,
+    comingSoon: true,
   },
   {
     id: "wealthos-template-pack",
@@ -90,10 +93,11 @@ const PLANS: Plan[] = [
       "Editable in Docs and Notion",
     ],
     cta: "Buy template pack",
+    comingSoon: true,
   },
 ];
 
-export function PricingTable() {
+export function PricingTable({ livePaymentsEnabled }: { livePaymentsEnabled: boolean }) {
   const { data: session } = useSession();
   const [pending, setPending] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -239,58 +243,84 @@ export function PricingTable() {
       ) : null}
 
       <div className="grid gap-4 md:grid-cols-3">
-        {PLANS.map((plan) => (
-          <Card
-            key={plan.id}
-            className={plan.recommended ? "surface ring-1 ring-emerald/30" : "surface"}
-          >
-            <CardHeader>
-              <div className="flex items-center justify-between gap-2">
-                <CardTitle className="text-base">{plan.name}</CardTitle>
-                {plan.recommended ? (
-                  <Badge className="bg-emerald/15 text-emerald-200 ring-1 ring-emerald/30">
-                    Recommended
-                  </Badge>
-                ) : null}
-              </div>
-              <p className="mt-2">
-                <span className="text-3xl font-semibold tabular-nums">{plan.price}</span>
-                <span className="ml-1.5 text-sm text-muted-foreground">{plan.period}</span>
-              </p>
-              <p className="mt-2 text-sm text-muted-foreground">{plan.blurb}</p>
-            </CardHeader>
-            <CardContent className="flex-1">
-              <ul className="space-y-2">
-                {plan.features.map((feature) => (
-                  <li key={feature} className="flex items-start gap-2 text-sm text-muted-foreground">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" aria-hidden />
-                    {feature}
-                  </li>
-                ))}
-              </ul>
-            </CardContent>
-            <CardFooter>
-              <Button
-                className="w-full rounded-lg"
-                variant={plan.recommended ? "default" : "outline"}
-                onClick={() => choose(plan.id)}
-                disabled={pending === plan.id}
-              >
-                {pending === plan.id ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-                    {confirming ? "Confirming payment…" : "Preparing checkout…"}
-                  </>
-                ) : plan.cta}
-              </Button>
-            </CardFooter>
-          </Card>
-        ))}
+        {PLANS.map((plan) => {
+          const comingSoon = Boolean(plan.comingSoon) && !livePaymentsEnabled;
+          return (
+            <Card
+              key={plan.id}
+              className={plan.recommended ? "surface ring-1 ring-emerald/30" : "surface"}
+            >
+              <CardHeader>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <CardTitle className="text-base">{plan.name}</CardTitle>
+                  {comingSoon ? (
+                    <Badge className="bg-amber-400/15 text-amber-200 ring-1 ring-amber-400/40">
+                      Coming Soon
+                    </Badge>
+                  ) : plan.recommended ? (
+                    <Badge className="bg-emerald/15 text-emerald-200 ring-1 ring-emerald/30">
+                      Recommended
+                    </Badge>
+                  ) : null}
+                </div>
+                <p className="mt-2">
+                  <span className="text-3xl font-semibold tabular-nums">{plan.price}</span>
+                  <span className="ml-1.5 text-sm text-muted-foreground">{plan.period}</span>
+                </p>
+                <p className="mt-2 text-sm text-muted-foreground">{plan.blurb}</p>
+              </CardHeader>
+              <CardContent className="flex-1">
+                <ul className="space-y-2">
+                  {plan.features.map((feature) => (
+                    <li
+                      key={feature}
+                      className="flex items-start gap-2 text-sm text-muted-foreground"
+                    >
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" aria-hidden />
+                      {feature}
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+              <CardFooter>
+                {plan.id === "free" ? (
+                  <Button asChild className="w-full rounded-lg" variant="outline">
+                    <Link href={session?.user ? "/plan" : "/auth/sign-up"}>
+                      {session?.user ? "Your current plan" : plan.cta}
+                    </Link>
+                  </Button>
+                ) : comingSoon ? (
+                  <Button className="w-full rounded-lg" variant="outline" disabled>
+                    Coming soon
+                  </Button>
+                ) : (
+                  <Button
+                    className="w-full rounded-lg"
+                    variant={plan.recommended ? "default" : "outline"}
+                    onClick={() => choose(plan.id)}
+                    disabled={pending === plan.id}
+                  >
+                    {pending === plan.id ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+                        {confirming ? "Confirming payment…" : "Preparing checkout…"}
+                      </>
+                    ) : (
+                      plan.cta
+                    )}
+                  </Button>
+                )}
+              </CardFooter>
+            </Card>
+          );
+        })}
       </div>
 
       <p className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
         <Sparkles className="h-3.5 w-3.5 text-emerald-300" aria-hidden />
-        Payments are processed in India in INR. Cancel any time before the next renewal.
+        {livePaymentsEnabled
+          ? "Payments are processed in India in INR. Cancel any time before the next renewal."
+          : "Everyone starts on Free. Paid plans open up once Razorpay goes live."}
       </p>
     </div>
   );

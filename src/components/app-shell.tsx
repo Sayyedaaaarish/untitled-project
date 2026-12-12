@@ -53,7 +53,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Button>
             ) : (
               <Button asChild size="sm" className="mt-2 w-full rounded-lg">
-                <Link href="/pricing">Upgrade to Pro</Link>
+                <Link href="/pricing">See plans</Link>
               </Button>
             )}
           </div>

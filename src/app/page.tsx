@@ -118,7 +118,7 @@ export default function HomePage() {
               </Button>
             </div>
             <p className="mt-4 text-xs text-muted-foreground">
-              Free plan with limited AI runs. Upgrade to Pro when you need more.
+              Free plan with limited AI runs. Pro is priced and coming soon.
             </p>
           </div>
 

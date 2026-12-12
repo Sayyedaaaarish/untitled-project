@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth-client";
 
-export function ForgotPasswordForm() {
+export function ForgotPasswordForm({ emailConfigured }: { emailConfigured: boolean }) {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
@@ -29,6 +29,31 @@ export function ForgotPasswordForm() {
       return;
     }
     setSent(true);
+  }
+
+  if (!emailConfigured) {
+    return (
+      <Card className="surface">
+        <CardHeader>
+          <CardTitle className="text-xl">Reset your password</CardTitle>
+          <CardDescription>
+            Password reset needs an email provider before it can deliver links.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-start gap-2 rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-sm text-amber-100">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+            <p>
+              No email provider is connected to this deployment, so reset links cannot be
+              sent. Until one is configured, sign in with your current password.
+            </p>
+          </div>
+          <Button asChild variant="outline" className="w-full rounded-lg">
+            <Link href="/auth/sign-in">Back to sign in</Link>
+          </Button>
+        </CardContent>
+      </Card>
+    );
   }
 
   if (sent) {

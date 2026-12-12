@@ -44,7 +44,7 @@ export function SignUpForm() {
       <CardHeader>
         <CardTitle className="text-xl">Create your account</CardTitle>
         <CardDescription>
-          Start free. Upgrade to Pro when you need more AI runs.
+          Start free. Pro is coming soon for anyone who needs more AI runs.
         </CardDescription>
       </CardHeader>
       <CardContent>

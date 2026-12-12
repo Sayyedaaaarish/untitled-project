@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { purchases } from "@/lib/schema";
+import { livePaymentsEnabled, RAZORPAY_PROVIDER } from "@/lib/payments";
 
 type WebhookEvent = {
   event: string;
@@ -36,6 +37,12 @@ function verify(raw: string, signature: string | null): boolean {
 }
 
 export async function POST(request: Request) {
+  // No real payment provider is connected until the merchant is verified and
+  // live credentials are configured, so there is nothing legitimate to sign.
+  if (!livePaymentsEnabled()) {
+    return new Response("Payments are not enabled on this deployment.", { status: 503 });
+  }
+
   const raw = await request.text();
   const signature = request.headers.get("x-razorpay-signature");
   if (!verify(raw, signature)) {
@@ -58,6 +65,9 @@ export async function POST(request: Request) {
     .from(purchases)
     .where(eq(purchases.providerRef, providerRef));
   if (!purchase) return new Response("ok", { status: 200 });
+  if (purchase.provider !== RAZORPAY_PROVIDER) {
+    return new Response("ok", { status: 200 });
+  }
 
   if (event.event === "order.paid" && purchase.type === "one_time") {
     const amount = entity?.amount;

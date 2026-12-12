@@ -3,7 +3,8 @@ import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { purchases } from "@/lib/schema";
 import { fail, ok, parseBody, requireUser } from "@/lib/api";
-import { razorpayConfigured, razorpayRequest } from "@/lib/products";
+import { razorpayRequest } from "@/lib/products";
+import { livePaymentsEnabled, RAZORPAY_PROVIDER } from "@/lib/payments";
 
 const schema = z.object({
   purchaseId: z.string().min(1),
@@ -32,6 +33,12 @@ type RazorpaySubscription = {
 export async function POST(request: Request) {
   try {
     const user = await requireUser();
+    if (!livePaymentsEnabled()) {
+      return ok(
+        { error: "Real checkout is not enabled on this deployment. Pro is coming soon." },
+        { status: 503 },
+      );
+    }
     const input = await parseBody(request, schema);
 
     const [purchase] = await db
@@ -44,8 +51,11 @@ export async function POST(request: Request) {
     if (purchase.status === "paid" || purchase.status === "active") {
       return ok({ status: purchase.status, alreadyConfirmed: true });
     }
-    if (!razorpayConfigured()) {
-      return ok({ error: "Payments are not enabled on this deployment yet." }, { status: 503 });
+    if (purchase.provider !== RAZORPAY_PROVIDER) {
+      return ok(
+        { error: "Simulated purchases are not real payments and cannot be confirmed." },
+        { status: 400 },
+      );
     }
 
     if (purchase.type === "subscription") {

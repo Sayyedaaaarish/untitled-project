@@ -45,9 +45,9 @@ export function UsageMeter() {
           <p className="mt-3 text-xs text-muted-foreground">
             You are close to your monthly limit.{" "}
             <Link href="/plan" className="text-emerald-200 underline underline-offset-4">
-              Upgrade to Pro
+              Pro
             </Link>{" "}
-            for more runs.
+            is coming soon and will raise this limit.
           </p>
         ) : null}
       </CardContent>
