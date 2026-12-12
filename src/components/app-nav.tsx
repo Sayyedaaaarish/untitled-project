@@ -12,24 +12,30 @@ import {
   Package,
   Sparkles,
 } from "lucide-react";
+import { useSession } from "@/lib/auth-client";
 
 export const NAV_ITEMS = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/ideas", label: "Idea Generator", icon: Sparkles },
-  { href: "/builder", label: "Business Builder", icon: FileText },
-  { href: "/products", label: "Product Studio", icon: Package },
-  { href: "/websites", label: "Websites", icon: Globe },
-  { href: "/marketing", label: "Marketing", icon: Megaphone },
-  { href: "/assistant", label: "AI Assistant", icon: Brain },
-  { href: "/learning", label: "Learning", icon: GraduationCap },
-  { href: "/projects", label: "My Projects", icon: Package },
+  { href: "/pricing", label: "Pricing", icon: Package, requiresAuth: false },
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, requiresAuth: true },
+  { href: "/ideas", label: "Idea Generator", icon: Sparkles, requiresAuth: true },
+  { href: "/builder", label: "Business Builder", icon: FileText, requiresAuth: true },
+  { href: "/products", label: "Product Studio", icon: Package, requiresAuth: true },
+  { href: "/websites", label: "Websites", icon: Globe, requiresAuth: true },
+  { href: "/marketing", label: "Marketing Studio", icon: Megaphone, requiresAuth: true },
+  { href: "/assistant", label: "AI Assistant", icon: Brain, requiresAuth: true },
+  { href: "/learning", label: "Learning Center", icon: GraduationCap, requiresAuth: true },
+  { href: "/projects", label: "My Projects", icon: Package, requiresAuth: true },
 ];
 
 export function AppNav({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
+  const { data: session } = useSession();
+  // Signed out, the nav only shows pages a visitor can actually reach.
+  const items = session?.user ? NAV_ITEMS : NAV_ITEMS.filter((item) => !item.requiresAuth);
+
   return (
     <nav className="flex flex-col gap-1">
-      {NAV_ITEMS.map((item) => {
+      {items.map((item) => {
         const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
         const Icon = item.icon;
         return (

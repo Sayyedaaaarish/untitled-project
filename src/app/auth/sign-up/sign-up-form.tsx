@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { AlertCircle, ArrowRight, Loader2 } from "lucide-react";
+import { AlertCircle, ArrowRight, Loader2, MailCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -12,20 +12,24 @@ import { authClient } from "@/lib/auth-client";
 
 export function SignUpForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirectTo = searchParams.get("redirectTo") ?? "/dashboard";
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const [awaitingVerification, setAwaitingVerification] = useState(false);
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     setError("");
     setPending(true);
-    const { error: signUpError } = await authClient.signUp.email({
+    const { data, error: signUpError } = await authClient.signUp.email({
       name,
       email,
       password,
+      callbackURL: "/auth/verify",
     });
     setPending(false);
     if (signUpError) {
@@ -35,8 +39,41 @@ export function SignUpForm() {
       );
       return;
     }
-    router.push("/dashboard");
+    // Without a session token the account still needs to confirm its email.
+    if (!data?.token) {
+      setAwaitingVerification(true);
+      return;
+    }
+    router.push(redirectTo);
     router.refresh();
+  }
+
+  if (awaitingVerification) {
+    return (
+      <Card className="surface">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-xl">
+            <MailCheck className="h-5 w-5 text-emerald-300" aria-hidden />
+            Check your email
+          </CardTitle>
+          <CardDescription>
+            We sent a verification link to {email}. Open it to activate your account.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <p
+            role="status"
+            className="rounded-lg border border-emerald/30 bg-emerald/10 px-3 py-2 text-sm text-emerald-200"
+          >
+            The link expires in one hour. If it does not arrive, check your spam folder or sign
+            in again to request another one.
+          </p>
+          <Button asChild variant="outline" className="w-full rounded-lg">
+            <Link href="/auth/sign-in">Back to sign in</Link>
+          </Button>
+        </CardContent>
+      </Card>
+    );
   }
 
   return (

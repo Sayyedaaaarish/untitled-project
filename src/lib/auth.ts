@@ -3,6 +3,19 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { db } from "./db";
 import * as appSchema from "./schema";
 import * as authSchema from "./auth-schema";
+import {
+  authEmail,
+  emailProviderConfigured,
+  logEmailFallback,
+  sendEmail,
+} from "./email";
+
+/**
+ * Email verification is only enforced when a provider is configured to deliver
+ * the verification link. Without one, requiring it would lock every new account
+ * out of an email it can never receive.
+ */
+const verificationEnabled = emailProviderConfigured();
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
@@ -11,27 +24,64 @@ export const auth = betterAuth({
   }),
   emailAndPassword: {
     enabled: true,
+    requireEmailVerification: verificationEnabled,
+    revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }) => {
-      if (!process.env.RESEND_API_KEY) {
-        console.info(`[wealthos] password reset for ${user.email}: ${url}`);
-        return;
-      }
-      const res = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-        },
-        body: JSON.stringify({
-          from: "WEALTHOS <onboarding@resend.dev>",
-          to: [user.email],
-          subject: "Reset your WEALTHOS password",
-          text: `Reset your password: ${url}\n\nThis link expires in 1 hour.`,
-        }),
+      const { html, text } = authEmail({
+        heading: "Reset your password",
+        sentence:
+          "Someone asked to reset the password for this WEALTHOS account. This link expires in one hour.",
+        url,
+        action: "Reset password",
       });
-      if (!res.ok) {
-        console.error("reset-password email failed", res.status, await res.text());
-      }
+      logEmailFallback("password reset", user.email, url);
+      void sendEmail({
+        to: user.email,
+        subject: "Reset your WEALTHOS password",
+        html,
+        text,
+        linkUrl: url,
+      });
+    },
+    onExistingUserSignUp: async ({ user }, request) => {
+      const origin = request?.url ? new URL(request.url).origin : (process.env.BETTER_AUTH_URL ?? "");
+      const { html, text } = authEmail({
+        heading: "You already have a WEALTHOS account",
+        sentence:
+          "Someone tried to sign up with this email address. If that was you, sign in instead. If it was not, you can ignore this email.",
+        url: `${origin}/auth/sign-in`,
+        action: "Sign in",
+      });
+      void sendEmail({
+        to: user.email,
+        subject: "You already have a WEALTHOS account",
+        html,
+        text,
+        linkUrl: `${origin}/auth/sign-in`,
+      });
+    },
+  },
+  emailVerification: {
+    sendOnSignUp: verificationEnabled,
+    sendOnSignIn: verificationEnabled,
+    autoSignInAfterVerification: true,
+    expiresIn: 60 * 60,
+    sendVerificationEmail: async ({ user, url }) => {
+      const { html, text } = authEmail({
+        heading: "Verify your email address",
+        sentence:
+          "Confirm your email to activate your WEALTHOS account. This link expires in one hour.",
+        url,
+        action: "Verify email",
+      });
+      logEmailFallback("email verification", user.email, url);
+      void sendEmail({
+        to: user.email,
+        subject: "Verify your WEALTHOS email address",
+        html,
+        text,
+        linkUrl: url,
+      });
     },
   },
   baseURL: {

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { AlertCircle, ArrowRight, Loader2 } from "lucide-react";
+import { AlertCircle, ArrowRight, Loader2, MailCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -18,17 +18,26 @@ export function SignInForm() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const [awaitingVerification, setAwaitingVerification] = useState(false);
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     setError("");
+    setAwaitingVerification(false);
     setPending(true);
     const { error: signInError } = await authClient.signIn.email({
       email,
       password,
+      callbackURL: "/auth/verify",
     });
     setPending(false);
     if (signInError) {
+      // 403 with EMAIL_NOT_VERIFIED: the account exists but the address is
+      // not confirmed yet. A fresh verification link has just been sent.
+      if (signInError.status === 403) {
+        setAwaitingVerification(true);
+        return;
+      }
       setError(
         signInError.message ??
           "That email and password did not match. Check them and try again.",
@@ -37,6 +46,34 @@ export function SignInForm() {
     }
     router.push(redirectTo);
     router.refresh();
+  }
+
+  if (awaitingVerification) {
+    return (
+      <Card className="surface">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-xl">
+            <MailCheck className="h-5 w-5 text-emerald-300" aria-hidden />
+            Verify your email first
+          </CardTitle>
+          <CardDescription>
+            {email} is not confirmed yet, so we cannot sign you in.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <p
+            role="status"
+            className="rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-sm text-amber-100"
+          >
+            We sent a new verification link to {email}. Open it to activate your account, then
+            sign in again.
+          </p>
+          <Button asChild variant="outline" className="w-full rounded-lg">
+            <Link href="/auth/sign-in">Back to sign in</Link>
+          </Button>
+        </CardContent>
+      </Card>
+    );
   }
 
   return (

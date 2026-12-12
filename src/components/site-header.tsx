@@ -7,9 +7,22 @@ import { Button } from "@/components/ui/button";
 import { AccountMenu } from "@/components/account-menu";
 import { AppNav } from "@/components/app-nav";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { useSession } from "@/lib/auth-client";
+
+const HEADER_LINKS = [
+  { href: "/dashboard", label: "Dashboard", requiresAuth: true },
+  { href: "/ideas", label: "Ideas", requiresAuth: true },
+  { href: "/learning", label: "Learning", requiresAuth: true },
+  { href: "/pricing", label: "Pricing", requiresAuth: false },
+];
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const { data: session } = useSession();
+  // Signed out, the header only links to pages a visitor can actually reach.
+  const links = session?.user
+    ? HEADER_LINKS
+    : HEADER_LINKS.filter((item) => !item.requiresAuth);
 
   return (
     <header className="sticky top-0 z-50 border-b border-border/70 bg-background/80 backdrop-blur-xl">
@@ -24,12 +37,7 @@ export function SiteHeader() {
         </Link>
 
         <nav className="ml-4 hidden items-center gap-1 md:flex" aria-label="Primary">
-          {[
-            { href: "/dashboard", label: "Dashboard" },
-            { href: "/ideas", label: "Ideas" },
-            { href: "/learning", label: "Learning" },
-            { href: "/pricing", label: "Pricing" },
-          ].map((item) => (
+          {links.map((item) => (
             <Link
               key={item.href}
               href={item.href}

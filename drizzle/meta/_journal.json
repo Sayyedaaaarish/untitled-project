@@ -15,6 +15,13 @@
       "when": 1797072337777,
       "tag": "0001_lyrical_rafael_vega",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797076764880,
+      "tag": "0002_grandfather_email_verified",
+      "breakpoints": true
     }
   ]
 }

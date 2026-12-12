@@ -3,9 +3,8 @@ import Link from "next/link";
 import { PricingTable } from "@/components/pricing-table";
 import { PaymentsNotice } from "@/components/payments-notice";
 import { Button } from "@/components/ui/button";
-import { getSessionUser } from "@/lib/session";
+import { requireUserPage } from "@/lib/session";
 import { getPlan } from "@/lib/limits";
-import { redirect } from "next/navigation";
 import { PlanBadge } from "@/components/plan-badge";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,10 +20,7 @@ export const metadata: Metadata = {
 };
 
 export default async function PlanPage() {
-  const user = await getSessionUser();
-  if (!user) {
-    redirect("/auth/sign-in?redirectTo=/plan");
-  }
+  const user = await requireUserPage();
 
   const plan = await getPlan(user.id);
   const rows = await db
