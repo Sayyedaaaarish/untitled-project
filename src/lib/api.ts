@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getSessionUser } from "./session";
 import { assertWithinLimit, PlanLimitError } from "./limits";
 import { getGuestAiUsage, setGuestAiUsage, GUEST_AI_LIMIT } from "./guest-usage";
+import { AiProviderError } from "./ai";
 
 export class UnauthorizedError extends Error {}
 export class ValidationError extends Error {
@@ -51,11 +52,14 @@ export function fail(error: unknown) {
   if (error instanceof PlanLimitError) {
     return NextResponse.json({ error: error.message, code: "PLAN_LIMIT" }, { status: 402 });
   }
-  if (error instanceof ValidationError || error instanceof z.ZodError) {
-    const message =
-      error instanceof ValidationError
-        ? error.message
-        : error.issues[0]?.message ?? "That input is not valid.";
+  if (error instanceof ValidationError) {
+    return NextResponse.json({ error: error.message }, { status: 400 });
+  }
+  if (error instanceof AiProviderError) {
+    return NextResponse.json({ error: error.message, code: "AI_UNAVAILABLE" }, { status: 503 });
+  }
+  if (error instanceof z.ZodError) {
+    const message = error.issues[0]?.message ?? "That input is not valid.";
     return NextResponse.json({ error: message }, { status: 400 });
   }
   console.error("wealthos api error", error);

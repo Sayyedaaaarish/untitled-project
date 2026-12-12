@@ -63,19 +63,3 @@ export async function GET() {
     return fail(error);
   }
 }
-
-export async function DELETE(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
-  try {
-    const user = await requireUser();
-    const { id } = await params;
-    await db
-      .delete(publishedSites)
-      .where(and(eq(publishedSites.id, id), eq(publishedSites.userId, user.id)));
-    return ok({ deleted: true });
-  } catch (error) {
-    return fail(error);
-  }
-}

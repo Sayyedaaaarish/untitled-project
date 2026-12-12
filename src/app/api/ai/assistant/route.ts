@@ -25,15 +25,24 @@ export async function POST(request: Request) {
     await allowAi("assistant");
     const user = await getSessionUser();
 
-    const history: { role: "user" | "assistant"; content: string }[] = input.history;
+    let history: { role: "user" | "assistant"; content: string }[] = input.history;
 
     if (user && input.threadId) {
-      const stored = await db
+      const [thread] = await db
         .select()
-        .from(assistantMessages)
-        .where(eq(assistantMessages.threadId, input.threadId))
-        .orderBy(assistantMessages.createdAt);
-      history = stored.map((m) => ({ role: m.role as "user" | "assistant", content: m.content }));
+        .from(assistantThreads)
+        .where(eq(assistantThreads.id, input.threadId));
+      if (thread && thread.userId === user.id) {
+        const stored = await db
+          .select()
+          .from(assistantMessages)
+          .where(eq(assistantMessages.threadId, input.threadId))
+          .orderBy(assistantMessages.createdAt);
+        history = stored.map((m) => ({
+          role: m.role as "user" | "assistant",
+          content: m.content,
+        }));
+      }
     }
 
     const answer = await generateText({

@@ -8,6 +8,13 @@
       "when": 1797072065088,
       "tag": "0000_quiet_winter_soldier",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797072337777,
+      "tag": "0001_lyrical_rafael_vega",
+      "breakpoints": true
     }
   ]
 }

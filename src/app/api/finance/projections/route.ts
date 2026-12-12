@@ -31,19 +31,3 @@ export async function POST(request: Request) {
     return fail(error);
   }
 }
-
-export async function DELETE(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
-  try {
-    const user = await requireUser();
-    const { id } = await params;
-    await db
-      .delete(projections)
-      .where(and(eq(projections.id, id), eq(projections.userId, user.id)));
-    return ok({ deleted: true });
-  } catch (error) {
-    return fail(error);
-  }
-}

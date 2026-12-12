@@ -1,12 +1,40 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Check, Loader2, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { postJson } from "@/lib/client-api";
 import { useSession } from "@/lib/auth-client";
+
+type RazorpayResponse = {
+  razorpay_payment_id?: string;
+  razorpay_order_id?: string;
+  razorpay_subscription_id?: string;
+};
+
+type RazorpayOptions = {
+  key: string;
+  name: string;
+  description: string;
+  order_id?: string;
+  subscription_id?: string;
+  amount?: number;
+  currency?: string;
+  prefill?: { name?: string; email?: string };
+  theme?: { color: string };
+  handler: (response: RazorpayResponse) => void;
+  modal?: { ondismiss?: () => void };
+};
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: RazorpayOptions) => { open: () => void };
+  }
+}
+
+const CHECKOUT_SCRIPT = "https://checkout.razorpay.com/v1/checkout.js";
 
 type Plan = {
   id: string;
@@ -68,8 +96,33 @@ const PLANS: Plan[] = [
 export function PricingTable() {
   const { data: session } = useSession();
   const [pending, setPending] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const scriptPromise = useRef<Promise<void> | null>(null);
+
+  const loadCheckoutScript = useCallback(() => {
+    if (typeof window === "undefined") return Promise.reject(new Error("Checkout is unavailable."));
+    if (window.Razorpay) return Promise.resolve();
+    if (scriptPromise.current) return scriptPromise.current;
+    scriptPromise.current = new Promise<void>((resolve, reject) => {
+      const existing = document.querySelector<HTMLScriptElement>(
+        `script[src="${CHECKOUT_SCRIPT}"]`,
+      );
+      if (existing) {
+        existing.addEventListener("load", () => resolve());
+        existing.addEventListener("error", () => reject(new Error("Checkout could not be loaded.")));
+        return;
+      }
+      const script = document.createElement("script");
+      script.src = CHECKOUT_SCRIPT;
+      script.async = true;
+      script.onload = () => resolve();
+      script.onerror = () => reject(new Error("Checkout could not be loaded."));
+      document.body.appendChild(script);
+    });
+    return scriptPromise.current;
+  }, []);
 
   async function choose(planId: string) {
     setError(null);
@@ -93,19 +146,80 @@ export function PricingTable() {
       return;
     }
 
+    const purchaseId = created.data.purchase.id;
     const checkout = await postJson<{
       type: "order" | "subscription";
       orderId?: string;
       subscriptionId?: string;
       key?: string;
-    }>("/api/payments/checkout", { purchaseId: created.data.purchase.id });
+      amount?: number;
+      currency?: string;
+      name?: string;
+      description?: string;
+    }>("/api/payments/checkout", { purchaseId });
 
-    setPending(null);
-    if (checkout.error) {
-      setError(checkout.error);
+    if (checkout.error || !checkout.data) {
+      setPending(null);
+      setError(checkout.error ?? "Checkout could not be started.");
       return;
     }
-    setNotice("Checkout created. Complete the payment to activate the plan.");
+
+    const data = checkout.data;
+    if (!data.key) {
+      setPending(null);
+      setError("The payment provider key is missing on this deployment.");
+      return;
+    }
+
+    try {
+      await loadCheckoutScript();
+    } catch {
+      setPending(null);
+      setError("The secure checkout could not be loaded. Check your connection and try again.");
+      return;
+    }
+
+    const user = session.user as { name?: string; email?: string };
+    const razorpay = new window.Razorpay!({
+      key: data.key,
+      name: data.name ?? "WEALTHOS",
+      description: data.description ?? "WEALTHOS plan",
+      ...(data.type === "subscription"
+        ? { subscription_id: data.subscriptionId }
+        : { order_id: data.orderId, amount: data.amount, currency: data.currency ?? "INR" }),
+      prefill: { name: user.name ?? "", email: user.email ?? "" },
+      theme: { color: "#10b981" },
+      handler: async (response: RazorpayResponse) => {
+        setConfirming(true);
+        const confirmed = await postJson<{ status?: string; granted?: boolean }>(
+          "/api/payments/confirm",
+          {
+            purchaseId,
+            razorpayPaymentId: response.razorpay_payment_id ?? "",
+            razorpayOrderId: response.razorpay_order_id,
+            razorpaySubscriptionId: response.razorpay_subscription_id,
+          },
+        );
+        setConfirming(false);
+        setPending(null);
+        if (confirmed.error) {
+          setError(confirmed.error);
+          return;
+        }
+        setNotice(
+          confirmed.data?.granted
+            ? "Payment received. Your plan is active now."
+            : "Payment received and is being confirmed. Refresh in a moment to see your plan.",
+        );
+      },
+      modal: {
+        ondismiss: () => {
+          setPending(null);
+          setNotice("Checkout closed. Your plan has not changed yet.");
+        },
+      },
+    });
+    razorpay.open();
   }
 
   return (
@@ -165,7 +279,7 @@ export function PricingTable() {
                 {pending === plan.id ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-                    Preparing checkout…
+                    {confirming ? "Confirming payment…" : "Preparing checkout…"}
                   </>
                 ) : plan.cta}
               </Button>

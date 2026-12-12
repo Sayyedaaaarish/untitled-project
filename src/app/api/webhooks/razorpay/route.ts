@@ -13,6 +13,8 @@ type WebhookEvent = {
         amount?: number;
         status?: string;
         notes?: Record<string, string>;
+        current_end?: number;
+        cancel_at_cycle_end?: boolean;
       };
       notes?: Record<string, string>;
       id?: string;
@@ -69,15 +71,18 @@ export async function POST(request: Request) {
 
   if (event.event.startsWith("subscription.") && purchase.type === "subscription") {
     const status = entity?.status ?? event.payload?.purchase?.status;
-    const currentEnd = entity?.current_end
-      ? new Date(entity.current_end * 1000)
+    const currentEndSeconds = entity?.current_end ?? event.payload?.purchase?.current_end;
+    const currentEnd = currentEndSeconds
+      ? new Date(currentEndSeconds * 1000)
       : purchase.currentEnd;
     await db
       .update(purchases)
       .set({
         status: status ?? purchase.status,
         currentEnd,
-        cancelAtPeriodEnd: Boolean(entity?.cancel_at_cycle_end),
+        cancelAtPeriodEnd: Boolean(
+          entity?.cancel_at_cycle_end ?? event.payload?.purchase?.cancel_at_cycle_end,
+        ),
         updatedAt: new Date(),
       })
       .where(eq(purchases.id, purchase.id));

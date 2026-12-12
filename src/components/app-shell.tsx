@@ -2,17 +2,28 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import { Sparkles, Sparkle } from "lucide-react";
 import { AccountMenu } from "@/components/account-menu";
 import { AppNav } from "@/components/app-nav";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/lib/auth-client";
-import { getPlanLabel } from "@/components/plan-badge";
+import { getJson } from "@/lib/client-api";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { data: session } = useSession();
+  const { data: session, isPending } = useSession();
   const pathname = usePathname();
-  const plan = session ? "Free" : "Guest";
+  const [plan, setPlan] = useState<"free" | "pro" | null>(null);
+
+  useEffect(() => {
+    if (!session?.user) {
+      setPlan(null);
+      return;
+    }
+    getJson<{ plan: "free" | "pro" }>("/api/usage").then(({ data }) => {
+      if (data?.plan) setPlan(data.plan);
+    });
+  }, [session]);
 
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[260px_1fr]">
@@ -32,7 +43,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="rounded-lg border border-border bg-card/60 p-3">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <Sparkle className="h-3.5 w-3.5 text-emerald-300" aria-hidden />
-              <span>{plan} plan</span>
+              <span>
+                {isPending ? "Loading" : plan === "pro" ? "Pro plan" : plan === "free" ? "Free plan" : "Guest"}
+              </span>
             </div>
             {session ? (
               <Button asChild variant="outline" size="sm" className="mt-2 w-full rounded-lg">

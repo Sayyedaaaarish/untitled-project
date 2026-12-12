@@ -7,7 +7,7 @@ import { razorpayConfigured, razorpayRequest } from "@/lib/products";
 
 const schema = z.object({
   purchaseId: z.string().min(1),
-  razorpayPaymentId: z.string().min(1),
+  razorpayPaymentId: z.string().min(1).optional(),
   razorpayOrderId: z.string().min(1).optional(),
   razorpaySubscriptionId: z.string().min(1).optional(),
 });
@@ -71,6 +71,10 @@ export async function POST(request: Request) {
         })
         .where(eq(purchases.id, purchase.id));
       return ok({ status: subscription.status, granted });
+    }
+
+    if (!input.razorpayPaymentId) {
+      return ok({ error: "That payment could not be confirmed." }, { status: 400 });
     }
 
     const payment = await razorpayRequest<RazorpayPayment>(

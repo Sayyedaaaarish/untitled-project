@@ -55,7 +55,15 @@ export async function POST(request: Request) {
         .update(purchases)
         .set({ providerRef: order.id, updatedAt: new Date() })
         .where(eq(purchases.id, purchase.id));
-      return ok({ type: "order", orderId: order.id, key: razorpayKeyIdPublic() });
+      return ok({
+        type: "order",
+        orderId: order.id,
+        key: razorpayKeyIdPublic(),
+        amount: purchase.amount,
+        currency: purchase.currency,
+        name: product.name,
+        description: product.description,
+      });
     }
 
     const planId = process.env.RAZORPAY_PLAN_ID_PRO;
@@ -85,7 +93,15 @@ export async function POST(request: Request) {
       .update(purchases)
       .set({ providerRef: subscription.id, updatedAt: new Date() })
       .where(eq(purchases.id, purchase.id));
-    return ok({ type: "subscription", subscriptionId: subscription.id, key: razorpayKeyIdPublic() });
+    return ok({
+      type: "subscription",
+      subscriptionId: subscription.id,
+      key: razorpayKeyIdPublic(),
+      amount: purchase.amount,
+      currency: purchase.currency,
+      name: product.name,
+      description: product.description,
+    });
   } catch (error) {
     return fail(error);
   }

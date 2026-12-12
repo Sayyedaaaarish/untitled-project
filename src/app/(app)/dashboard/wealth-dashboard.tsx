@@ -39,6 +39,7 @@ import {
 import { getJson, postJson } from "@/lib/client-api";
 import { formatCompactInr, formatInr } from "@/lib/format";
 import { useSession } from "@/lib/auth-client";
+import { UsageMeter } from "@/components/usage-meter";
 
 type Finance = {
   month: string;
@@ -354,6 +355,8 @@ export function WealthDashboard() {
         </p>
       ) : null}
 
+      <UsageMeter />
+
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard label="Revenue (actual)" value={formatInr(actual?.revenue ?? 0)} icon={ArrowUpRight} tone="positive" />
         <MetricCard label="Expenses (actual)" value={formatInr(actual?.expenses ?? 0)} icon={ArrowDownRight} tone="negative" />
@@ -402,7 +405,7 @@ export function WealthDashboard() {
                         borderRadius: 12,
                         fontSize: 12,
                       }}
-                      formatter={(value: number, name: string) => [formatInr(value), name]}
+                      formatter={(value, name) => [formatInr(Number(value)), String(name)]}
                     />
                     <Area
                       type="monotone"

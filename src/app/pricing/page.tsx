@@ -1,0 +1,37 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { PricingTable } from "@/components/pricing-table";
+import { Button } from "@/components/ui/button";
+import { SiteHeader } from "@/components/site-header";
+
+export const metadata: Metadata = {
+  title: "Pricing — WEALTHOS",
+  description: "Free and Pro plans for WEALTHOS.",
+};
+
+export default function PricingPage() {
+  return (
+    <div className="min-h-screen">
+      <SiteHeader />
+      <main className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+        <div className="mx-auto max-w-2xl text-center">
+          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+            Start free. Upgrade when it pays.
+          </h1>
+          <p className="mt-4 text-muted-foreground">
+            Every limit below is enforced on your account, so you always know where you
+            stand.
+          </p>
+        </div>
+        <div className="mt-10">
+          <PricingTable />
+        </div>
+        <div className="mt-12 flex justify-center">
+          <Button asChild variant="outline" className="rounded-lg">
+            <Link href="/auth/sign-up">Create a free account</Link>
+          </Button>
+        </div>
+      </main>
+    </div>
+  );
+}

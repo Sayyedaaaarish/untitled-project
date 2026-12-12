@@ -12,20 +12,63 @@ export type AiOptions = {
 
 const POLLINATIONS_URL = "https://text.pollinations.ai/openai";
 const DEFAULT_MODEL = "openai-fast";
+const MAX_ATTEMPTS = 5;
 
-function extractJson(text: string): unknown {
+export class AiProviderError extends Error {
+  constructor(
+    message: string,
+    readonly retryable = true,
+    readonly retryAfterSeconds?: number,
+  ) {
+    super(message);
+    this.name = "AiProviderError";
+  }
+}
+
+/** Reads the provider's own "retry after Ns" hint so we wait exactly as long as asked. */
+function parseRetryAfter(detail: string): number | undefined {
+  const match = detail.match(/Retry after (\d+)s/i);
+  if (match) return Number.parseInt(match[1], 10);
+  return undefined;
+}
+
+/**
+ * The free AI endpoint serves one request per interval, so calls are serialised
+ * and retried with backoff instead of failing the user immediately.
+ */
+let queue: Promise<unknown> = Promise.resolve();
+
+function enqueue<T>(task: () => Promise<T>): Promise<T> {
+  const run = queue.then(task, task);
+  queue = run.catch(() => undefined);
+  return run;
+}
+
+function extractJson(text: string): unknown | null {
   const trimmed = text.trim();
   const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/);
-  const candidate = fenced ? fenced[1] : trimmed;
-  try {
-    return JSON.parse(candidate);
-  } catch {
-    const start = candidate.search(/[[{]/);
-    if (start === -1) throw new Error("The model did not return JSON.");
+  const candidate = (fenced ? fenced[1] : trimmed).trim();
+  if (!candidate) return null;
+
+  const candidates = [candidate];
+  const start = candidate.search(/[[{]/);
+  if (start !== -1) {
     const end = Math.max(candidate.lastIndexOf("}"), candidate.lastIndexOf("]"));
-    if (end <= start) throw new Error("The model returned malformed JSON.");
-    return JSON.parse(candidate.slice(start, end + 1));
+    if (end > start) candidates.push(candidate.slice(start, end + 1));
   }
+
+  for (const value of candidates) {
+    try {
+      return JSON.parse(value);
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 async function callOpenAi(body: Record<string, unknown>): Promise<string> {
@@ -38,33 +81,60 @@ async function callOpenAi(body: Record<string, unknown>): Promise<string> {
     body: JSON.stringify(body),
   });
   if (!res.ok) {
-    console.error("openai error", res.status, await res.text());
-    throw new Error("The AI provider rejected the request. Try again shortly.");
+    const detail = await res.text();
+    console.error("openai error", res.status, detail);
+    throw new AiProviderError(
+      res.status === 429
+        ? "The AI provider is busy right now. Try again in a moment."
+        : "The AI provider could not complete that request. Try again shortly.",
+      res.status === 429 || res.status >= 500,
+    );
   }
-  const data = (await res.json()) as {
-    choices?: { message?: { content?: string } }[];
-  };
+  const raw = await res.text();
+  let data: { choices?: { message?: { content?: string } }[] };
+  try {
+    data = JSON.parse(raw) as typeof data;
+  } catch {
+    console.error("pollinations returned a non-JSON body", raw.slice(0, 300));
+    throw new AiProviderError("The AI provider returned an unreadable response.");
+  }
   const content = data.choices?.[0]?.message?.content;
-  if (!content) throw new Error("The AI provider returned an empty response.");
+  if (!content) throw new AiProviderError("The AI provider returned an empty response.");
   return content;
 }
 
 async function callPollinations(body: Record<string, unknown>): Promise<string> {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  const key = process.env.POLLINATIONS_API_KEY;
+  if (key) headers.Authorization = `Bearer ${key}`;
+
   const res = await fetch(POLLINATIONS_URL, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(120_000),
   });
   if (!res.ok) {
-    console.error("pollinations error", res.status, await res.text());
-    throw new Error("The AI provider is unavailable right now. Try again shortly.");
+    const detail = await res.text();
+    console.error("pollinations error", res.status, detail);
+    const rateLimited =
+      res.status === 402 ||
+      res.status === 429 ||
+      detail.includes("FREE_LIMIT") ||
+      detail.includes("rate limit");
+    throw new AiProviderError(
+      rateLimited
+        ? "The AI provider is serving requests slowly right now. It will keep trying and finish shortly, or you can add a POLLINATIONS_API_KEY to raise the limit."
+        : "The AI provider could not complete that request. Try again shortly.",
+      rateLimited || res.status >= 500,
+      parseRetryAfter(detail),
+    );
   }
   const data = (await res.json()) as {
     choices?: { message?: { content?: string } }[];
   };
   const content = data.choices?.[0]?.message?.content;
-  if (!content) throw new Error("The AI provider returned an empty response.");
+  if (!content) throw new AiProviderError("The AI provider returned an empty response.");
   return content;
 }
 
@@ -81,7 +151,7 @@ export async function generateText(options: AiOptions): Promise<string> {
     model: process.env.OPENAI_MODEL ?? "gpt-4o-mini",
     messages,
     temperature: options.temperature ?? 0.7,
-    max_tokens: options.maxTokens ?? 2000,
+    max_tokens: options.maxTokens ?? 4096,
   };
   if (options.schema) {
     body.response_format = {
@@ -90,21 +160,77 @@ export async function generateText(options: AiOptions): Promise<string> {
     };
   }
 
-  if (process.env.OPENAI_API_KEY) {
-    return callOpenAi(body);
-  }
-  return callPollinations({
-    ...body,
-    model: process.env.POLLINATIONS_MODEL ?? DEFAULT_MODEL,
+  return enqueue(async () => {
+    let lastError: unknown;
+    for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+      try {
+        if (process.env.OPENAI_API_KEY) {
+          return await callOpenAi(body);
+        }
+        return await callPollinations({
+          ...body,
+          model: process.env.POLLINATIONS_MODEL ?? DEFAULT_MODEL,
+        });
+      } catch (error) {
+        lastError = error;
+        const retryable = error instanceof AiProviderError ? error.retryable : false;
+        if (!retryable || attempt === MAX_ATTEMPTS - 1) break;
+        const wait =
+          error instanceof AiProviderError && error.retryAfterSeconds
+            ? (error.retryAfterSeconds + 2) * 1000
+            : 10000 * (attempt + 1);
+        await sleep(wait);
+      }
+    }
+    if (lastError instanceof AiProviderError) throw lastError;
+    throw new AiProviderError("The AI provider could not complete that request.");
   });
 }
 
-/** Generates and parses a JSON object matching the given schema. */
+/**
+ * Generates a JSON object matching the given schema. The output is checked
+ * against the schema's required keys; if the model drifts, it is asked again
+ * with an explicit correction prompt.
+ */
 export async function generateJson<T>(options: AiOptions): Promise<T> {
-  const raw = await generateText(options);
-  try {
-    return extractJson(raw) as T;
-  } catch {
-    throw new Error("The AI returned an unreadable response. Please try again.");
+  const schema = options.schema;
+  const required = Array.isArray(schema?.required)
+    ? (schema.required as string[])
+    : [];
+
+  const enforce = `${options.system} Your entire reply must be one valid JSON object that matches this schema, with no prose, no markdown and no code fences. Fill every required key with real, specific content.`;
+
+  let raw = await generateText({ ...options, system: enforce });
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const parsed = extractJson(raw);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      const obj = parsed as Record<string, unknown>;
+      const missing = required.filter((key) => !(key in obj));
+      if (missing.length === 0) return obj as T;
+      if (attempt === 1) break;
+
+      raw = await generateText({
+        system:
+          "You output valid JSON only. No prose, no markdown, no code fences.",
+        prompt: `Your previous reply was missing these required keys: ${missing.join(", ")}.\n\nReturn the full JSON object again with every required key present and valid values.\n\nPrevious reply:\n${raw.slice(0, 9000)}`,
+        temperature: 0,
+        maxTokens: 4096,
+      });
+      continue;
+    }
+
+    if (attempt === 1) break;
+    raw = await generateText({
+      system:
+        "You convert text into valid JSON. Reply with the JSON object only, no prose, no code fences. Never truncate the object.",
+      prompt: `The following text was meant to be a single JSON object. Return it as valid JSON with the same keys and values. Keep every field complete and shorten long strings if needed.\n\n${raw.slice(0, 9000)}`,
+      temperature: 0,
+      maxTokens: 4096,
+    });
   }
+
+  throw new Error(
+    "The AI did not return a complete result. Try again, or use a shorter brief so the answer fits in one response.",
+  );
 }

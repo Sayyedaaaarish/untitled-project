@@ -44,7 +44,7 @@ export async function GET(request: Request) {
     const sum = (rows: { type: string; amount: number }[], type: string) =>
       rows.filter((r) => r.type === type).reduce((acc, r) => acc + r.amount, 0);
 
-    const byCategory = (rows: typeof monthTx) => {
+    const byCategory = (rows: { type: string; category: string; amount: number }[]) => {
       const map = new Map<string, { revenue: number; expenses: number }>();
       for (const row of rows) {
         const entry = map.get(row.category) ?? { revenue: 0, expenses: 0 };
@@ -83,7 +83,7 @@ export async function GET(request: Request) {
         revenue: sum(monthProj, "revenue"),
         expenses: sum(monthProj, "expenses"),
         profit: sum(monthProj, "revenue") - sum(monthProj, "expenses"),
-        byCategory: byCategory(monthProj as typeof monthTx),
+        byCategory: byCategory(monthProj),
       },
       series: monthlySeries,
       transactions: monthTx,

@@ -1,0 +1,20 @@
+import { and, eq } from "drizzle-orm";
+import { db } from "@/lib/db";
+import { projections } from "@/lib/schema";
+import { fail, ok, requireUser } from "@/lib/api";
+
+export async function DELETE(
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  try {
+    const user = await requireUser();
+    const { id } = await params;
+    await db
+      .delete(projections)
+      .where(and(eq(projections.id, id), eq(projections.userId, user.id)));
+    return ok({ deleted: true });
+  } catch (error) {
+    return fail(error);
+  }
+}

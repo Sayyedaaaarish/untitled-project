@@ -13,6 +13,9 @@ export const PLAN_LIMITS: Record<
   pro: { aiGenerationsPerMonth: 500, savedProjects: 1000, label: "Pro" },
 };
 
+/** The shared monthly allowance across every AI studio. */
+export const AI_FEATURE = "ai";
+
 export function currentMonth(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
@@ -83,10 +86,13 @@ export class PlanLimitError extends Error {
   }
 }
 
-/** Throws PlanLimitError when the user's monthly allowance is used up. */
+/**
+ * Charges one AI generation against the shared monthly allowance and records
+ * which studio used it, so the dashboard can show per-feature usage.
+ */
 export async function assertWithinLimit(userId: string, feature: string): Promise<Plan> {
   const plan = await getPlan(userId);
-  const used = await getUsage(userId, feature);
+  const used = await getUsage(userId, AI_FEATURE);
   const limit = PLAN_LIMITS[plan].aiGenerationsPerMonth;
   if (used >= limit) {
     throw new PlanLimitError(
@@ -95,6 +101,7 @@ export async function assertWithinLimit(userId: string, feature: string): Promis
         : `You have used all ${limit} AI generations this month.`,
     );
   }
+  await incrementUsage(userId, AI_FEATURE);
   await incrementUsage(userId, feature);
   return plan;
 }

@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Brain, Send, User } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { postJson } from "@/lib/client-api";
+import { getJson, postJson } from "@/lib/client-api";
 import { useSession } from "@/lib/auth-client";
 
 type Message = { role: "user" | "assistant"; content: string };
@@ -25,7 +25,20 @@ export function BusinessAssistant() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [threadId, setThreadId] = useState<string | undefined>(undefined);
+  const [threads, setThreads] = useState<{ id: string; title: string }[]>([]);
   const bottomRef = useRef<HTMLDivElement>(null);
+
+  const loadThreads = useCallback(async () => {
+    const { data } = await getJson<{ threads: { id: string; title: string }[] }>(
+      "/api/assistant/threads",
+    );
+    setThreads(data?.threads ?? []);
+  }, []);
+
+  useEffect(() => {
+    if (!session?.user) return;
+    loadThreads();
+  }, [session, loadThreads]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -49,11 +62,50 @@ export function BusinessAssistant() {
       return;
     }
     if (data?.threadId) setThreadId(data.threadId);
+    if (session?.user) loadThreads();
     setMessages([...history, { role: "user", content: question }, { role: "assistant", content: data?.answer ?? "" }]);
   }
 
   return (
     <div className="space-y-4">
+      {threads.length ? (
+        <div className="flex flex-wrap gap-2">
+          {threads.map((thread) => (
+            <button
+              key={thread.id}
+              type="button"
+              onClick={async () => {
+                setThreadId(thread.id);
+                const { data } = await getJson<{
+                  messages: { role: string; content: string }[];
+                }>(`/api/assistant/messages?threadId=${thread.id}`);
+                const loaded = (data?.messages ?? []).map((m) => ({
+                  role: m.role as "user" | "assistant",
+                  content: m.content,
+                }));
+                setMessages(loaded);
+              }}
+              className={`rounded-lg border px-3 py-1.5 text-xs transition-colors ${
+                threadId === thread.id
+                  ? "border-emerald/40 text-emerald-200"
+                  : "border-border text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {thread.title}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => {
+              setThreadId(undefined);
+              setMessages([]);
+            }}
+            className="rounded-lg border border-border px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
+          >
+            New conversation
+          </button>
+        </div>
+      ) : null}
       <Card className="surface">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
