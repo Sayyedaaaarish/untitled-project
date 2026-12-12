@@ -45,7 +45,7 @@ export async function POST(request: Request) {
           revenueTarget: input.revenueTarget,
           profitTarget: input.profitTarget,
         })
-        .where(eq(monthlyTargets.id, existing.id));
+        .where(and(eq(monthlyTargets.id, existing.id), eq(monthlyTargets.userId, user.id)));
       return ok({ target: { ...existing, ...input } });
     }
     const row = {

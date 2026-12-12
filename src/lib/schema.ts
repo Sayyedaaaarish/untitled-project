@@ -202,11 +202,66 @@ export const usageCounters = pgTable(
     feature: text("feature").notNull(),
     month: text("month").notNull(), // YYYY-MM
     count: integer("count").notNull().default(0),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
   (t) => [uniqueIndex("usage_counters_user_feature_month_idx").on(t.userId, t.feature, t.month)],
 );
 
+/**
+ * Beta onboarding answers. One row per user, created when they finish the
+ * welcome steps.
+ */
+export const onboardingProfiles = pgTable(
+  "onboarding_profiles",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => user.id, { onDelete: "cascade" }),
+    goal: text("goal").notNull(), // earn | launch | grow | organise
+    stage: text("stage").notNull(), // idea | early | revenue | scaling
+    focus: text("focus").notNull(), // ideas | products | websites | marketing | money
+    monthlyGoal: bigint("monthly_goal", { mode: "number" }).notNull().default(0), // paise
+    completedAt: timestamp("completed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("onboarding_profiles_completed_idx").on(t.completedAt)],
+);
+
+/**
+ * Private beta feedback, bug reports and contact messages.
+ *
+ * Rows are private to the person who sent them and to admins. `email` is only
+ * collected for contact messages, where a reply needs it.
+ */
+export const feedbackReports = pgTable(
+  "feedback_reports",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    type: text("type").notNull(), // feedback | bug | contact
+    title: text("title").notNull(),
+    message: text("message").notNull(),
+    severity: text("severity"), // low | medium | high (bugs only)
+    pageUrl: text("page_url"),
+    email: text("email"), // contact messages only
+    status: text("status").notNull().default("new"), // new | triaged | closed
+    adminNote: text("admin_note"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("feedback_reports_user_idx").on(t.userId),
+    index("feedback_reports_type_idx").on(t.type),
+    index("feedback_reports_status_idx").on(t.status),
+    index("feedback_reports_created_idx").on(t.createdAt),
+  ],
+);
+
+export type OnboardingProfile = typeof onboardingProfiles.$inferSelect;
+export type FeedbackReport = typeof feedbackReports.$inferSelect;
 export type Project = typeof projects.$inferSelect;
 export type Transaction = typeof transactions.$inferSelect;
 export type Projection = typeof projections.$inferSelect;

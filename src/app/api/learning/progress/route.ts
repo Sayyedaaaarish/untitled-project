@@ -39,7 +39,7 @@ export async function POST(request: Request) {
       await db
         .update(lessonProgress)
         .set({ completed: input.completed, updatedAt: new Date() })
-        .where(eq(lessonProgress.id, existing.id));
+        .where(and(eq(lessonProgress.id, existing.id), eq(lessonProgress.userId, user.id)));
       return ok({ progress: { ...existing, completed: input.completed } });
     }
     const row = {

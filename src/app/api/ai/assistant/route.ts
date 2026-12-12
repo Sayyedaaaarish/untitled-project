@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { generateText } from "@/lib/ai";
 import { db } from "@/lib/db";
 import { assistantMessages, assistantThreads } from "@/lib/schema";
@@ -89,7 +89,7 @@ export async function POST(request: Request) {
       await db
         .update(assistantThreads)
         .set({ updatedAt: new Date() })
-        .where(eq(assistantThreads.id, threadId));
+        .where(and(eq(assistantThreads.id, threadId), eq(assistantThreads.userId, user.id)));
       return ok({ answer, threadId });
     }
 

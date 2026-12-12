@@ -18,6 +18,16 @@ import {
 const verificationEnabled = emailProviderConfigured();
 
 export const auth = betterAuth({
+  user: {
+    additionalFields: {
+      role: {
+        type: "string",
+        required: false,
+        defaultValue: "user",
+        input: false,
+      },
+    },
+  },
   database: drizzleAdapter(db, {
     provider: "pg",
     schema: { ...appSchema, ...authSchema },
@@ -86,6 +96,9 @@ export const auth = betterAuth({
   },
   baseURL: {
     allowedHosts: ["*"],
+    // "auto" trusts both http and https origins, so local development over
+    // http passes the same origin check as the deployed preview.
+    protocol: "auto",
     fallback: process.env.BETTER_AUTH_URL,
   },
   advanced: {

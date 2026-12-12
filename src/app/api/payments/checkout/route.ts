@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { purchases } from "@/lib/schema";
 import { fail, ok, parseBody, requireUser } from "@/lib/api";
@@ -61,7 +61,7 @@ export async function POST(request: Request) {
       await db
         .update(purchases)
         .set({ providerRef: order.id, updatedAt: new Date() })
-        .where(eq(purchases.id, purchase.id));
+        .where(and(eq(purchases.id, purchase.id), eq(purchases.userId, user.id)));
       return ok({
         type: "order",
         orderId: order.id,
@@ -100,7 +100,7 @@ export async function POST(request: Request) {
     await db
       .update(purchases)
       .set({ providerRef: subscription.id, updatedAt: new Date() })
-      .where(eq(purchases.id, purchase.id));
+      .where(and(eq(purchases.id, purchase.id), eq(purchases.userId, user.id)));
     return ok({
       type: "subscription",
       subscriptionId: subscription.id,

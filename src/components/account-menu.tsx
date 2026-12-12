@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { LogOut, Settings, User, CreditCard, ChevronDown, AlertCircle } from "lucide-react";
+import { LogOut, Settings, User, CreditCard, ChevronDown, AlertCircle, FileText, MessageSquare } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -76,6 +76,22 @@ export function AccountMenu() {
         <DropdownMenuItem asChild>
           <Link href="/plan">
             <CreditCard className="h-4 w-4" aria-hidden /> Plan
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/feedback">
+            <MessageSquare className="h-4 w-4" aria-hidden /> Feedback & bugs
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link href="/privacy">
+            <FileText className="h-4 w-4" aria-hidden /> Privacy policy
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/terms">
+            <FileText className="h-4 w-4" aria-hidden /> Terms of service
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />

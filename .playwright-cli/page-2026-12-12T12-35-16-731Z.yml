@@ -1,0 +1,78 @@
+- generic [active] [ref=f2e1]:
+  - region "Notifications alt+T"
+  - generic [ref=f2e2]:
+    - banner [ref=f2e3]:
+      - generic [ref=f2e4]:
+        - link "WEALTHOS home" [ref=f2e5] [cursor=pointer]:
+          - /url: /
+          - generic [ref=f2e10]: WEALTHOS
+        - button "Open menu" [ref=f2e12]
+    - main [ref=f2e13]:
+      - generic [ref=f2e14]:
+        - heading "Start free. Upgrade when it pays." [level=1] [ref=f2e15]
+        - paragraph [ref=f2e16]: Every limit below is enforced on your account, so you always know where you stand.
+      - paragraph [ref=f2e18]: Demo mode. Pro is priced and coming soon, but Razorpay is not connected yet, so no card can be charged. The Free plan is fully functional. Developers can run a simulated TEST checkout that never touches a payment provider.
+      - generic [ref=f2e22]:
+        - generic [ref=f2e23]:
+          - generic [ref=f2e24]:
+            - generic [ref=f2e25]:
+              - generic [ref=f2e26]: Free
+              - paragraph [ref=f2e28]: ₹0forever
+              - paragraph [ref=f2e29]: Enough to test whether WEALTHOS fits your business.
+            - list [ref=f2e31]:
+              - listitem [ref=f2e32]: 10 AI generations each month
+              - listitem [ref=f2e35]: Save up to 25 projects
+              - listitem [ref=f2e38]: Dashboard, learning center and AI assistant
+              - listitem [ref=f2e41]: Publish landing pages
+            - link "Start free" [ref=f2e45] [cursor=pointer]:
+              - /url: /auth/sign-up
+          - generic [ref=f2e46]:
+            - generic [ref=f2e47]:
+              - generic [ref=f2e48]:
+                - generic [ref=f2e49]: Pro
+                - generic [ref=f2e50]: Coming Soon
+              - paragraph [ref=f2e51]: ₹1,499per month
+              - paragraph [ref=f2e52]: For people building this as a real, ongoing business.
+            - list [ref=f2e54]:
+              - listitem [ref=f2e55]: 500 AI generations each month
+              - listitem [ref=f2e58]: Unlimited saved projects
+              - listitem [ref=f2e61]: Every studio, every format
+              - listitem [ref=f2e64]: Priority access to new templates
+            - generic [ref=f2e67]:
+              - button "Coming soon" [disabled]
+          - generic [ref=f2e68]:
+            - generic [ref=f2e69]:
+              - generic [ref=f2e70]:
+                - generic [ref=f2e71]: Template Pack
+                - generic [ref=f2e72]: Coming Soon
+              - paragraph [ref=f2e73]: ₹999one time
+              - paragraph [ref=f2e74]: Ready-made business documents you can use immediately.
+            - list [ref=f2e76]:
+              - listitem [ref=f2e77]: Business plan template with worked examples
+              - listitem [ref=f2e80]: Pricing and unit-economics calculator
+              - listitem [ref=f2e83]: 30-day launch checklist
+              - listitem [ref=f2e86]: Editable in Docs and Notion
+            - generic [ref=f2e89]:
+              - button "Coming soon" [disabled]
+        - paragraph [ref=f2e90]: Everyone starts on Free. Paid plans open up once Razorpay goes live.
+      - link "Create a free account" [ref=f2e95] [cursor=pointer]:
+        - /url: /auth/sign-up
+    - contentinfo [ref=f2e96]:
+      - generic [ref=f2e97]:
+        - generic [ref=f2e98]: WEALTHOS
+        - navigation "Footer" [ref=f2e99]:
+          - link "Pricing" [ref=f2e100] [cursor=pointer]:
+            - /url: /pricing
+          - link "Learning center" [ref=f2e101] [cursor=pointer]:
+            - /url: /learning
+          - link "Feedback & bugs" [ref=f2e102] [cursor=pointer]:
+            - /url: /feedback
+          - link "Contact" [ref=f2e103] [cursor=pointer]:
+            - /url: /contact
+          - link "Privacy policy" [ref=f2e104] [cursor=pointer]:
+            - /url: /privacy
+          - link "Terms of service" [ref=f2e105] [cursor=pointer]:
+            - /url: /terms
+          - link "Sign in" [ref=f2e106] [cursor=pointer]:
+            - /url: /auth/sign-in
+        - paragraph [ref=f2e107]: Private beta. Payments are simulated — no real charges are made during the beta.

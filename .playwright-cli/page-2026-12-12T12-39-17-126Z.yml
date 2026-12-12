@@ -1,0 +1,48 @@
+- generic [active] [ref=f18e1]:
+  - region "Notifications alt+T"
+  - generic [ref=f18e2]:
+    - complementary [ref=f18e3]:
+      - link "WEALTHOS" [ref=f18e5] [cursor=pointer]:
+        - /url: /
+      - navigation [ref=f18e11]:
+        - link "Pricing" [ref=f18e12] [cursor=pointer]:
+          - /url: /pricing
+      - generic [ref=f18e18]:
+        - generic [ref=f18e19]: Loading
+        - link "See plans" [ref=f18e22] [cursor=pointer]:
+          - /url: /pricing
+    - generic [ref=f18e23]:
+      - banner [ref=f18e24]:
+        - link "WEALTHOS" [ref=f18e25] [cursor=pointer]:
+          - /url: /
+      - main [ref=f18e30]:
+        - generic [ref=f18e31]:
+          - generic [ref=f18e32]:
+            - heading "Beta review" [level=1] [ref=f18e33]
+            - paragraph [ref=f18e34]: Feedback and bug reports from the private beta. User emails are hidden unless the message was sent through the contact form and needs a reply.
+          - generic [ref=f18e35]:
+            - generic [ref=f18e36]:
+              - paragraph [ref=f18e37]: Feedback
+              - paragraph [ref=f18e38]: "0"
+            - generic [ref=f18e39]:
+              - paragraph [ref=f18e40]: Bugs
+              - paragraph [ref=f18e41]: "0"
+            - generic [ref=f18e42]:
+              - paragraph [ref=f18e43]: Contact messages
+              - paragraph [ref=f18e44]: "0"
+          - navigation "Filter reports" [ref=f18e45]:
+            - link "All types" [ref=f18e46] [cursor=pointer]:
+              - /url: /admin?type=all&status=all
+            - link "Feedback" [ref=f18e47] [cursor=pointer]:
+              - /url: /admin?type=feedback&status=all
+            - link "Bugs" [ref=f18e48] [cursor=pointer]:
+              - /url: /admin?type=bug&status=all
+            - link "Contact" [ref=f18e49] [cursor=pointer]:
+              - /url: /admin?type=contact&status=all
+            - link "new" [ref=f18e50] [cursor=pointer]:
+              - /url: /admin?type=all&status=new
+            - link "triaged" [ref=f18e51] [cursor=pointer]:
+              - /url: /admin?type=all&status=triaged
+            - link "closed" [ref=f18e52] [cursor=pointer]:
+              - /url: /admin?type=all&status=closed
+          - generic [ref=f18e53]: Nothing matches this filter yet. New reports appear here as soon as beta users send them.

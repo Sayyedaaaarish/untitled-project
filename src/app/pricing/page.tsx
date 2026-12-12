@@ -4,6 +4,7 @@ import { PricingTable } from "@/components/pricing-table";
 import { PaymentsNotice } from "@/components/payments-notice";
 import { Button } from "@/components/ui/button";
 import { SiteHeader } from "@/components/site-header";
+import { SiteFooter } from "@/components/site-footer";
 import { livePaymentsEnabled } from "@/lib/payments";
 
 export const metadata: Metadata = {
@@ -37,6 +38,7 @@ export default function PricingPage() {
           </Button>
         </div>
       </main>
+      <SiteFooter />
     </div>
   );
 }

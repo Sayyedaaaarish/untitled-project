@@ -41,6 +41,7 @@ export type SessionUser = {
   name: string;
   email: string;
   image?: string | null;
+  role: string;
 };
 
 export async function getSessionUser(): Promise<SessionUser | null> {
@@ -52,5 +53,6 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     name: session.user.name,
     email: session.user.email,
     image: session.user.image ?? null,
+    role: (session.user as { role?: string }).role ?? "user",
   };
 }

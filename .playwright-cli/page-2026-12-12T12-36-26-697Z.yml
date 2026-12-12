@@ -1,0 +1,31 @@
+- generic [active] [ref=e1]:
+  - region "Notifications alt+T"
+  - generic [ref=e2]:
+    - banner [ref=e3]:
+      - link "WEALTHOS" [ref=e5] [cursor=pointer]:
+        - /url: /
+    - main [ref=e11]:
+      - generic [ref=e13]:
+        - generic [ref=e14]:
+          - generic [ref=e15]: Create your account
+          - generic [ref=e16]: Start free. Pro is coming soon for anyone who needs more AI runs.
+        - generic [ref=e17]:
+          - generic [ref=e18]:
+            - generic [ref=e19]:
+              - generic [ref=e20]: Your name
+              - textbox "Your name" [ref=e21]:
+                - /placeholder: Asha Rao
+            - generic [ref=e22]:
+              - generic [ref=e23]: Email
+              - textbox "Email" [ref=e24]:
+                - /placeholder: you@example.com
+            - generic [ref=e25]:
+              - generic [ref=e26]: Password
+              - textbox "Password" [ref=e27]:
+                - /placeholder: At least 8 characters
+            - button "Create account" [ref=e28]
+          - paragraph [ref=e29]:
+            - text: Already have an account?
+            - link "Sign in" [ref=e30] [cursor=pointer]:
+              - /url: /auth/sign-in
+  - alert [ref=e31]

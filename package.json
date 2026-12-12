@@ -9,7 +9,12 @@
     "typecheck": "NODE_OPTIONS=--max-old-space-size=1024 tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "db:promote": "bun scripts/promote-admin.ts",
+    "db:backup": "bun scripts/backup.ts",
+    "db:restore": "bun scripts/restore.ts",
+    "db:backup-drill": "bun scripts/backup-drill.ts",
+    "test:beta": "bun scripts/beta-check.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

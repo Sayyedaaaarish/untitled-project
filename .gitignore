@@ -64,6 +64,9 @@ prisma/*.db-journal
 *.sqlite
 *.sqlite3
 
+# database backups (contain user data — never commit)
+/backups
+
 # IDE - VSCode
 .vscode/*
 !.vscode/settings.json

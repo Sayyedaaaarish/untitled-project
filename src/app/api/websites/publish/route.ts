@@ -32,7 +32,7 @@ export async function POST(request: Request) {
       await db
         .update(publishedSites)
         .set({ title: input.title, content: input.content })
-        .where(eq(publishedSites.id, existing[0].id));
+        .where(and(eq(publishedSites.id, existing[0].id), eq(publishedSites.userId, user.id)));
       return ok({ slug: input.slug, url: `/s/${input.slug}` });
     }
 

@@ -14,6 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { SiteHeader } from "@/components/site-header";
+import { SiteFooter } from "@/components/site-footer";
 
 const FEATURES = [
   {
@@ -241,22 +242,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <footer className="border-t border-border/60">
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-10 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <span className="text-xs font-semibold tracking-[0.2em]">WEALTHOS</span>
-          <nav className="flex flex-wrap gap-4" aria-label="Footer">
-            <Link href="/pricing" className="transition-colors hover:text-foreground">
-              Pricing
-            </Link>
-            <Link href="/learning" className="transition-colors hover:text-foreground">
-              Learning center
-            </Link>
-            <Link href="/auth/sign-in" className="transition-colors hover:text-foreground">
-              Sign in
-            </Link>
-          </nav>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

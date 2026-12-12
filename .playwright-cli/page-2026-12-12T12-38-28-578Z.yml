@@ -1,0 +1,37 @@
+- generic [active] [ref=f16e1]:
+  - region "Notifications alt+T"
+  - generic [ref=f16e3]:
+    - banner [ref=f16e4]:
+      - link "WEALTHOS" [ref=f16e5] [cursor=pointer]:
+        - /url: /
+    - main [ref=f16e13]:
+      - generic [ref=f16e14]:
+        - generic [ref=f16e15]:
+          - heading "Welcome, Mob" [level=1] [ref=f16e16]
+          - paragraph [ref=f16e17]: Three quick questions so WEALTHOS can point you at the right tools from day one. You can change these answers later.
+        - generic [ref=f16e18]:
+          - generic [ref=f16e19]:
+            - paragraph [ref=f16e21]: PRIVATE BETA · STEP 1 OF 3
+            - generic [ref=f16e26]: What brings you here?
+            - generic [ref=f16e27]: We use this to shape your first dashboard.
+          - generic [ref=f16e28]:
+            - generic [ref=f16e29]:
+              - button "Start earning Build a first income stream." [ref=f16e30]:
+                - generic [ref=f16e35]:
+                  - generic [ref=f16e36]: Start earning
+                  - generic [ref=f16e37]: Build a first income stream.
+              - button "Launch a business Go from idea to a real offer." [ref=f16e38]:
+                - generic [ref=f16e45]:
+                  - generic [ref=f16e46]: Launch a business
+                  - generic [ref=f16e47]: Go from idea to a real offer.
+              - button "Grow what I have Scale revenue and marketing." [ref=f16e48]:
+                - generic [ref=f16e53]:
+                  - generic [ref=f16e54]: Grow what I have
+                  - generic [ref=f16e55]: Scale revenue and marketing.
+              - button "Get my money organised See what is real and planned." [ref=f16e56]:
+                - generic [ref=f16e61]:
+                  - generic [ref=f16e62]: Get my money organised
+                  - generic [ref=f16e63]: See what is real and planned.
+            - generic [ref=f16e64]:
+              - button "Back" [disabled]
+              - button "Continue" [disabled]

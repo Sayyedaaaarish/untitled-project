@@ -49,8 +49,11 @@ export async function PATCH(
     await db
       .update(projects)
       .set({ ...input, updatedAt: new Date() })
-      .where(eq(projects.id, id));
-    const [updated] = await db.select().from(projects).where(eq(projects.id, id));
+      .where(and(eq(projects.id, id), eq(projects.userId, user.id)));
+    const [updated] = await db
+      .select()
+      .from(projects)
+      .where(and(eq(projects.id, id), eq(projects.userId, user.id)));
     return ok({ project: updated });
   } catch (error) {
     return fail(error);
@@ -64,7 +67,13 @@ export async function DELETE(
   try {
     const user = await requireUser();
     const { id } = await params;
-    await db.delete(projects).where(and(eq(projects.id, id), eq(projects.userId, user.id)));
+    const deleted = await db
+      .delete(projects)
+      .where(and(eq(projects.id, id), eq(projects.userId, user.id)))
+      .returning({ id: projects.id });
+    if (!deleted.length) {
+      return ok({ error: "Project not found." }, { status: 404 });
+    }
     return ok({ deleted: true });
   } catch (error) {
     return fail(error);

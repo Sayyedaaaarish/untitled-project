@@ -9,7 +9,9 @@ import {
   GraduationCap,
   LayoutDashboard,
   Megaphone,
+  MessageSquare,
   Package,
+  ShieldCheck,
   Sparkles,
 } from "lucide-react";
 import { useSession } from "@/lib/auth-client";
@@ -25,13 +27,26 @@ export const NAV_ITEMS = [
   { href: "/assistant", label: "AI Assistant", icon: Brain, requiresAuth: true },
   { href: "/learning", label: "Learning Center", icon: GraduationCap, requiresAuth: true },
   { href: "/projects", label: "My Projects", icon: Package, requiresAuth: true },
+  { href: "/feedback", label: "Feedback & Bugs", icon: MessageSquare, requiresAuth: true },
 ];
+
+const ADMIN_ITEM = {
+  href: "/admin",
+  label: "Beta Review",
+  icon: ShieldCheck,
+  requiresAuth: true,
+};
 
 export function AppNav({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   const { data: session } = useSession();
+  const isAdmin = (session?.user as { role?: string } | undefined)?.role === "admin";
   // Signed out, the nav only shows pages a visitor can actually reach.
-  const items = session?.user ? NAV_ITEMS : NAV_ITEMS.filter((item) => !item.requiresAuth);
+  const items = session?.user
+    ? isAdmin
+      ? [...NAV_ITEMS, ADMIN_ITEM]
+      : NAV_ITEMS
+    : NAV_ITEMS.filter((item) => !item.requiresAuth);
 
   return (
     <nav className="flex flex-col gap-1">

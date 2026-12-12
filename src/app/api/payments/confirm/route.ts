@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { purchases } from "@/lib/schema";
 import { fail, ok, parseBody, requireUser } from "@/lib/api";
@@ -79,7 +79,7 @@ export async function POST(request: Request) {
           cancelAtPeriodEnd: Boolean(subscription.cancel_at_cycle_end),
           updatedAt: new Date(),
         })
-        .where(eq(purchases.id, purchase.id));
+        .where(and(eq(purchases.id, purchase.id), eq(purchases.userId, user.id)));
       return ok({ status: subscription.status, granted });
     }
 
@@ -100,7 +100,7 @@ export async function POST(request: Request) {
       await db
         .update(purchases)
         .set({ status: "failed", updatedAt: new Date() })
-        .where(eq(purchases.id, purchase.id));
+        .where(and(eq(purchases.id, purchase.id), eq(purchases.userId, user.id)));
       return ok({ error: "That payment could not be confirmed.", granted: false }, { status: 402 });
     }
 
@@ -113,7 +113,7 @@ export async function POST(request: Request) {
         paidAt: new Date(),
         updatedAt: new Date(),
       })
-      .where(eq(purchases.id, purchase.id));
+      .where(and(eq(purchases.id, purchase.id), eq(purchases.userId, user.id)));
     return ok({ status: "paid", granted: true });
   } catch (error) {
     return fail(error);

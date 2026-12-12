@@ -1,0 +1,72 @@
+- generic [active] [ref=f4e1]:
+  - region "Notifications alt+T"
+  - generic [ref=f4e2]:
+    - banner [ref=f4e3]:
+      - generic [ref=f4e4]:
+        - link "WEALTHOS home" [ref=f4e5] [cursor=pointer]:
+          - /url: /
+          - generic [ref=f4e10]: WEALTHOS
+        - button "Open menu" [ref=f4e12]
+    - main [ref=f4e13]:
+      - generic [ref=f4e14]:
+        - heading "Terms of service" [level=1] [ref=f4e15]
+        - paragraph [ref=f4e16]: "Last updated: 12 December 2026"
+        - paragraph [ref=f4e17]: These terms apply to your use of the WEALTHOS private beta.
+      - generic [ref=f4e18]:
+        - generic [ref=f4e19]:
+          - heading "About the beta" [level=2] [ref=f4e20]
+          - paragraph [ref=f4e21]: "WEALTHOS is a private beta product. By creating an account you agree to these terms. Beta software is a work in progress: we may change, limit or withdraw features at any time, and we may end the beta or close individual accounts."
+          - paragraph [ref=f4e22]: Access is for you alone. Give your password to nobody, and let us know straight away if you think someone else has used your account.
+        - generic [ref=f4e23]:
+          - heading "Your account and content" [level=2] [ref=f4e24]
+          - paragraph [ref=f4e25]: "You keep ownership of what you put into WEALTHOS: your projects, plans, products, pages, finances and notes. You give us the limited permission needed to store, process and show that content back to you and to operate the service."
+          - paragraph [ref=f4e26]: You are responsible for what you create and for having the rights to it. Do not use WEALTHOS for anything unlawful, and do not attempt to reach another user's data, probe the service for weaknesses, or abuse the AI features.
+        - generic [ref=f4e27]:
+          - heading "Payments in the beta" [level=2] [ref=f4e28]
+          - paragraph [ref=f4e29]: No real payment is taken during the private beta. Any checkout shown in WEALTHOS is a clearly labelled simulation used for testing. It moves no money, creates no charge on your card or bank account, and does not entitle you to a paid plan.
+          - paragraph [ref=f4e30]: If paid plans are enabled later, they will be billed through a named payment provider on the terms they present at checkout, and only then will a purchase become real.
+        - generic [ref=f4e31]:
+          - heading "AI output" [level=2] [ref=f4e32]
+          - paragraph [ref=f4e33]: WEALTHOS produces suggestions using third-party AI services. Their output can be wrong, generic or misleading, and it is not financial, legal, tax or investment advice. Check anything important before you rely on it or act on it, and you are responsible for your own decisions.
+        - generic [ref=f4e34]:
+          - heading "Availability and support" [level=2] [ref=f4e35]
+          - paragraph [ref=f4e36]: We aim to keep the beta available and working, but we do not guarantee uptime, uninterrupted access, or that any feature will stay the same. We may limit access or usage to keep the service safe for everyone.
+        - generic [ref=f4e37]:
+          - heading "Ending your use" [level=2] [ref=f4e38]
+          - paragraph [ref=f4e39]: You can stop using WEALTHOS at any time and ask us to delete your account through the contact page. We may suspend or close an account that breaks these terms, abuses the service, or creates a security or legal risk.
+        - generic [ref=f4e40]:
+          - heading "Liability" [level=2] [ref=f4e41]
+          - paragraph [ref=f4e42]: The beta is provided as it is. To the fullest extent the law allows, we are not liable for lost profits, lost data, or indirect losses arising from your use of WEALTHOS, and our total liability to you is limited to the amount you paid us, which is zero during the free beta. Nothing here limits liability that cannot lawfully be limited.
+        - generic [ref=f4e43]:
+          - heading "Changes" [level=2] [ref=f4e44]
+          - paragraph [ref=f4e45]: We may update these terms as the beta evolves. If a change is significant, we will mention it in the product. Continuing to use WEALTHOS after the change means you accept it.
+      - generic [ref=f4e46]:
+        - paragraph [ref=f4e47]:
+          - text: Questions about these terms? Use the
+          - link "contact page" [ref=f4e48] [cursor=pointer]:
+            - /url: /contact
+          - text: .
+        - paragraph [ref=f4e49]:
+          - text: How we handle your data is covered in the
+          - link "privacy policy" [ref=f4e50] [cursor=pointer]:
+            - /url: /privacy
+          - text: .
+    - contentinfo [ref=f4e51]:
+      - generic [ref=f4e52]:
+        - generic [ref=f4e53]: WEALTHOS
+        - navigation "Footer" [ref=f4e54]:
+          - link "Pricing" [ref=f4e55] [cursor=pointer]:
+            - /url: /pricing
+          - link "Learning center" [ref=f4e56] [cursor=pointer]:
+            - /url: /learning
+          - link "Feedback & bugs" [ref=f4e57] [cursor=pointer]:
+            - /url: /feedback
+          - link "Contact" [ref=f4e58] [cursor=pointer]:
+            - /url: /contact
+          - link "Privacy policy" [ref=f4e59] [cursor=pointer]:
+            - /url: /privacy
+          - link "Terms of service" [ref=f4e60] [cursor=pointer]:
+            - /url: /terms
+          - link "Sign in" [ref=f4e61] [cursor=pointer]:
+            - /url: /auth/sign-in
+        - paragraph [ref=f4e62]: Private beta. Payments are simulated — no real charges are made during the beta.

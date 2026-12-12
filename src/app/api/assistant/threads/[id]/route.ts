@@ -10,9 +10,13 @@ export async function DELETE(
   try {
     const user = await requireUser();
     const { id } = await params;
-    await db
+    const deleted = await db
       .delete(assistantThreads)
-      .where(and(eq(assistantThreads.id, id), eq(assistantThreads.userId, user.id)));
+      .where(and(eq(assistantThreads.id, id), eq(assistantThreads.userId, user.id)))
+      .returning({ id: assistantThreads.id });
+    if (!deleted.length) {
+      return ok({ error: "Not found." }, { status: 404 });
+    }
     return ok({ deleted: true });
   } catch (error) {
     return fail(error);
