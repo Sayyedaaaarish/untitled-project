@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { BrandLogo } from "@/components/brand-logo";
 
 const FEATURES = [
   {
@@ -89,6 +90,7 @@ export default function HomePage() {
         />
         <div className="relative mx-auto max-w-6xl px-4 pb-20 pt-16 sm:px-6 sm:pt-24">
           <div className="mx-auto max-w-3xl text-center">
+            <BrandLogo variant="lockup" className="mx-auto mb-8 h-16 w-auto sm:h-20" priority />
             <Badge className="mb-6 border-emerald/30 bg-emerald/10 text-emerald-200">
               <Sparkles className="mr-1.5 h-3.5 w-3.5" aria-hidden />
               AI business operating system
