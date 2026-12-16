@@ -150,6 +150,65 @@
     scrollbar-width: thin;
     scrollbar-color: oklch(1 0 0 / 18%) transparent;
   }
+  /* Soft glow used behind important headings. */
+  .glow-heading {
+    text-shadow: 0 0 42px oklch(0.72 0.17 163 / 0.22);
+  }
+  /* Scroll reveal: only opacity and transform are animated. */
+  .reveal {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+    transition:
+      opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: opacity, transform;
+  }
+  .reveal-visible {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  /* Hero word-by-word reveal on load. */
+  .wealthos-word {
+    display: inline-block;
+    opacity: 0;
+    transform: translate3d(0, 0.5em, 0) rotateX(-45deg);
+    transform-origin: 50% 100%;
+    animation: wealthos-word-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  /* Sheen sweep across the primary button. */
+  .wealthos-sheen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(
+      115deg,
+      transparent 30%,
+      oklch(1 0 0 / 0.35) 48%,
+      transparent 66%
+    );
+    transform: translateX(-120%);
+    transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+  .wealthos-sheen:hover::after,
+  .wealthos-sheen:focus-visible::after {
+    transform: translateX(120%);
+  }
+  /* Hero growth curve draw-on. */
+  .wealthos-draw {
+    stroke-dasharray: 620;
+    stroke-dashoffset: 620;
+    animation: wealthos-draw 2.4s cubic-bezier(0.22, 1, 0.36, 1) 0.5s forwards;
+  }
+  .wealthos-dash {
+    stroke-dasharray: 5 7;
+    animation: wealthos-dash 14s linear infinite;
+  }
+  .wealthos-node {
+    opacity: 0;
+    animation: wealthos-node-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
 }
 
 @keyframes wealthos-rise {
@@ -165,6 +224,92 @@
 
 .animate-rise {
   animation: wealthos-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes wealthos-word-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 0.5em, 0) rotateX(-45deg);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotateX(0deg);
+  }
+}
+
+@keyframes wealthos-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes wealthos-dash {
+  to {
+    stroke-dashoffset: -240;
+  }
+}
+
+@keyframes wealthos-node-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes wealthos-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0);
+  }
+}
+
+@keyframes wealthos-drift {
+  0% {
+    transform: translate3d(-6%, -2%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(6%, 3%, 0) scale(1.08);
+  }
+  100% {
+    transform: translate3d(-6%, -2%, 0) scale(1);
+  }
+}
+
+.wealthos-float {
+  animation: wealthos-float 7s ease-in-out infinite;
+}
+
+.wealthos-drift {
+  animation: wealthos-drift 18s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .wealthos-word {
+    opacity: 1;
+    transform: none;
+    animation: none;
+  }
+  .wealthos-draw,
+  .wealthos-dash,
+  .wealthos-node,
+  .wealthos-float,
+  .wealthos-drift {
+    animation: none;
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
 }
 
 @keyframes wealthos-shimmer {
