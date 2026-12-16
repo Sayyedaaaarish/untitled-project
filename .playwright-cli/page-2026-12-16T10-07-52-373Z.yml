@@ -1,0 +1,114 @@
+- generic [active] [ref=e1]:
+  - region "Notifications alt+T"
+  - generic [ref=e2]:
+    - banner [ref=e3]:
+      - generic [ref=e4]:
+        - link "WEALTHOS home" [ref=e5] [cursor=pointer]:
+          - /url: /
+          - generic [ref=e10]: WEALTHOS
+        - navigation "Primary" [ref=e11]:
+          - link "Pricing" [ref=e12] [cursor=pointer]:
+            - /url: /pricing
+    - generic [ref=e17]:
+      - generic [ref=e18]:
+        - generic [ref=e19]: AI business operating system
+        - heading "Your Ideas. Your Empire. Your Future." [level=1] [ref=e20]: Your Ideas. Your Empire.Your Future.
+        - paragraph [ref=e21]: Everything you need to discover opportunities, build businesses, and create lasting wealth — all in one platform.
+        - generic [ref=e22]:
+          - link "Start building free" [ref=e23] [cursor=pointer]:
+            - /url: /auth/sign-up
+          - link "See the idea generator" [ref=e24] [cursor=pointer]:
+            - /url: /ideas
+        - paragraph [ref=e25]: Free plan with limited AI runs. Pro is priced and coming soon.
+      - generic [ref=e26]:
+        - generic [ref=e27]:
+          - text: "01"
+          - heading "Discover" [level=2] [ref=e28]
+          - paragraph [ref=e29]: Answer a few questions about your skills, time and budget. The generator returns ideas you can actually build with what you have.
+        - generic [ref=e30]:
+          - text: "02"
+          - heading "Build" [level=2] [ref=e31]
+          - paragraph [ref=e32]: Turn the best idea into a plan, a brand, a pricing strategy and a landing page — all generated in minutes, not weeks.
+        - generic [ref=e33]:
+          - text: "03"
+          - heading "Launch" [level=2] [ref=e34]
+          - paragraph [ref=e35]: Create the product, publish the marketing kit, open the storefront, and track real money as it comes in.
+    - generic [ref=e37]:
+      - generic [ref=e38]:
+        - heading "Eight tools. One business." [level=2] [ref=e39]
+        - paragraph [ref=e40]: Each studio works on its own and feeds the next, so you never lose the thread between an idea and its first sale.
+      - generic [ref=e41]:
+        - generic [ref=e42]:
+          - heading "AI Idea Generator" [level=3] [ref=e46]
+          - paragraph [ref=e47]: Describe your skills, budget and hours. Get a business idea with target customers, pricing, competition and the first three steps to launch.
+        - generic [ref=e48]:
+          - heading "AI Business Builder" [level=3] [ref=e52]
+          - paragraph [ref=e53]: Turn an idea into a business plan, brand name, logo concept, pricing tiers and a week-by-week launch roadmap.
+        - generic [ref=e54]:
+          - heading "Digital Product Studio" [level=3] [ref=e59]
+          - paragraph [ref=e60]: Design ebooks, templates, planners and guides with an outline, sample chapter, cover copy and a launch checklist.
+        - generic [ref=e61]:
+          - heading "Website Builder" [level=3] [ref=e65]
+          - paragraph [ref=e66]: Generate a conversion-ready landing page with hero copy, sections, FAQs and meta description for your offer.
+        - generic [ref=e67]:
+          - heading "Marketing Studio" [level=3] [ref=e71]
+          - paragraph [ref=e72]: Get a channel strategy, social captions, ad copy, a video script and an email sequence for your first campaign.
+        - generic [ref=e73]:
+          - heading "Wealth Dashboard" [level=3] [ref=e77]
+          - paragraph [ref=e78]: Track real revenue and expenses, set monthly targets, and see projections kept clearly separate from actuals.
+        - generic [ref=e79]:
+          - heading "Learning Center" [level=3] [ref=e83]
+          - paragraph [ref=e84]: Practical, step-by-step lessons on entrepreneurship, sales, marketing, finance and running a small team.
+        - generic [ref=e85]:
+          - heading "AI Business Assistant" [level=3] [ref=e94]
+          - paragraph [ref=e95]: Ask about pricing, positioning, launch plans or a stuck decision and get a concrete answer you can act on.
+    - generic [ref=e98]:
+      - generic [ref=e99]:
+        - generic [ref=e100]: Wealth dashboard
+        - heading "Know exactly where your business stands" [level=2] [ref=e101]
+        - paragraph [ref=e102]: Record real revenue and expenses as they happen, set a monthly target, and compare it against what you projected. Actuals and projections are always labelled separately, so the numbers never lie to you.
+        - list [ref=e103]:
+          - listitem [ref=e104]: Revenue, expenses and profit per month
+          - listitem [ref=e106]: Monthly targets with progress against actuals
+          - listitem [ref=e108]: Six-month trend of your real numbers
+      - generic [ref=e110]:
+        - generic [ref=e111]:
+          - paragraph [ref=e112]: Revenue (actual)
+          - paragraph [ref=e113]: ₹0
+        - generic [ref=e114]:
+          - paragraph [ref=e115]: Expenses (actual)
+          - paragraph [ref=e116]: ₹0
+        - generic [ref=e117]:
+          - paragraph [ref=e118]: Profit (actual)
+          - paragraph [ref=e119]: ₹0
+        - generic [ref=e120]:
+          - paragraph [ref=e121]: Revenue (projection)
+          - paragraph [ref=e122]: ₹0
+        - paragraph [ref=e123]: Every dashboard starts at zero. Actual figures appear only after you record them, and projections stay separate from actuals.
+    - generic [ref=e126]:
+      - heading "Start with what you already have" [level=2] [ref=e127]
+      - paragraph [ref=e128]: No capital needed. No team. Pick an idea that fits your week, build it with the studios, and track the money as it lands.
+      - generic [ref=e129]:
+        - link "Create your free account" [ref=e130] [cursor=pointer]:
+          - /url: /auth/sign-up
+        - link "Compare plans" [ref=e131] [cursor=pointer]:
+          - /url: /pricing
+    - contentinfo [ref=e132]:
+      - generic [ref=e133]:
+        - generic [ref=e134]: WEALTHOS
+        - navigation "Footer" [ref=e135]:
+          - link "Pricing" [ref=e136] [cursor=pointer]:
+            - /url: /pricing
+          - link "Learning center" [ref=e137] [cursor=pointer]:
+            - /url: /learning
+          - link "Feedback & bugs" [ref=e138] [cursor=pointer]:
+            - /url: /feedback
+          - link "Contact" [ref=e139] [cursor=pointer]:
+            - /url: /contact
+          - link "Privacy policy" [ref=e140] [cursor=pointer]:
+            - /url: /privacy
+          - link "Terms of service" [ref=e141] [cursor=pointer]:
+            - /url: /terms
+          - link "Sign in" [ref=e142] [cursor=pointer]:
+            - /url: /auth/sign-in
+        - paragraph [ref=e143]: Private beta. Payments are simulated — no real charges are made during the beta.

@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { BrandLogo } from "@/components/brand-logo";
 
 const FOOTER_LINKS = [
   { href: "/pricing", label: "Pricing" },
@@ -15,7 +14,7 @@ export function SiteFooter() {
   return (
     <footer className="border-t border-border/60">
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-10 text-sm text-muted-foreground sm:px-6">
-        <BrandLogo variant="lockup" className="h-14 w-auto" />
+        <span className="text-xs font-semibold tracking-[0.2em]">WEALTHOS</span>
         <nav className="flex flex-wrap gap-x-4 gap-y-2" aria-label="Footer">
           {FOOTER_LINKS.map((link) => (
             <Link
