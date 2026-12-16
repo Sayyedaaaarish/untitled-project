@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { authClient } from "@/lib/auth-client";
 
 export function ForgotPasswordForm({ emailConfigured }: { emailConfigured: boolean }) {
   const [email, setEmail] = useState("");
@@ -19,16 +18,25 @@ export function ForgotPasswordForm({ emailConfigured }: { emailConfigured: boole
     event.preventDefault();
     setError("");
     setPending(true);
-    const { error: resetError } = await authClient.requestPasswordReset({
-      email,
-      redirectTo: "/auth/reset-password",
-    });
-    setPending(false);
-    if (resetError) {
-      setError(resetError.message ?? "We could not send that email. Try again shortly.");
-      return;
+    try {
+      const res = await fetch("/api/password-reset/request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const data = (await res.json().catch(() => null)) as { message?: string } | null;
+      if (!res.ok) {
+        setError(
+          data?.message ?? "We could not send that email. Try again shortly.",
+        );
+        return;
+      }
+      setSent(true);
+    } catch {
+      setError("We could not reach the server. Check your connection and try again.");
+    } finally {
+      setPending(false);
     }
-    setSent(true);
   }
 
   if (!emailConfigured) {

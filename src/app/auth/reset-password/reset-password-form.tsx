@@ -15,6 +15,7 @@ export function ResetPasswordForm() {
   const router = useRouter();
   const token = searchParams.get("token") ?? "";
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [done, setDone] = useState(false);
@@ -22,6 +23,14 @@ export function ResetPasswordForm() {
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     setError("");
+    if (password.length < 8) {
+      setError("Use at least 8 characters for your new password.");
+      return;
+    }
+    if (password !== confirm) {
+      setError("The two passwords do not match.");
+      return;
+    }
     setPending(true);
     const { error: resetError } = await authClient.resetPassword({
       newPassword: password,
@@ -34,6 +43,29 @@ export function ResetPasswordForm() {
     }
     setDone(true);
     router.push("/auth/sign-in");
+  }
+
+  if (!token) {
+    return (
+      <Card className="surface">
+        <CardHeader>
+          <CardTitle className="text-xl">This reset link is not valid</CardTitle>
+          <CardDescription>
+            The link is missing its security token. Request a new one and use the most recent
+            email.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-start gap-2 rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-sm text-amber-100">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+            <p>Reset links expire one hour after they are sent and can only be used once.</p>
+          </div>
+          <Button asChild className="w-full rounded-lg">
+            <Link href="/auth/forgot-password">Request a new reset link</Link>
+          </Button>
+        </CardContent>
+      </Card>
+    );
   }
 
   if (done) {
@@ -69,6 +101,19 @@ export function ResetPasswordForm() {
               placeholder="At least 8 characters"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              minLength={8}
+              required
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="confirm">Confirm new password</Label>
+            <Input
+              id="confirm"
+              type="password"
+              autoComplete="new-password"
+              placeholder="Type it again"
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
               minLength={8}
               required
             />

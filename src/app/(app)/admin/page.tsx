@@ -6,6 +6,8 @@ import { db } from "@/lib/db";
 import { feedbackReports } from "@/lib/schema";
 import { getAdminUser } from "@/lib/admin";
 import { AdminReportActions } from "@/components/admin-report-actions";
+import { AdminEmailCheck } from "@/components/admin-email-check";
+import { emailFromAddress, emailProviderConfigured, emailProviderLabel, liveOrigin } from "@/lib/email";
 import { Badge } from "@/components/ui/badge";
 
 export const metadata: Metadata = {
@@ -73,6 +75,28 @@ export default async function AdminPage({
         <SummaryTile label="Bugs" value={countFor("bug")} />
         <SummaryTile label="Contact messages" value={countFor("contact")} />
       </div>
+
+      <section className="rounded-xl border border-border bg-card/50 p-4">
+        <h2 className="text-sm font-medium">Email delivery</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Password reset links are sent with {emailProviderLabel()}
+          {emailProviderConfigured() ? (
+            <> from {emailFromAddress()}.</>
+          ) : (
+            <> — but no provider is configured, so reset emails cannot be delivered yet.</>
+          )}{" "}
+          {liveOrigin() ? (
+            <>Links point to {liveOrigin()}.</>
+          ) : (
+            <>Set BETTER_AUTH_URL so reset links use your live domain.</>
+          )}
+        </p>
+        {emailProviderConfigured() ? (
+          <div className="mt-4">
+            <AdminEmailCheck defaultTo={admin.email} />
+          </div>
+        ) : null}
+      </section>
 
       <nav className="flex flex-wrap gap-2" aria-label="Filter reports">
         {TYPES.map((option) => (

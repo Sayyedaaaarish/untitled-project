@@ -8,14 +8,17 @@ import {
   emailProviderConfigured,
   logEmailFallback,
   sendEmail,
+  withLiveOrigin,
 } from "./email";
 
 /**
  * Email verification is only enforced when a provider is configured to deliver
- * the verification link. Without one, requiring it would lock every new account
- * out of an email it can never receive.
+ * the verification link and the deployment opted in explicitly. Without one,
+ * requiring it would lock every new account out of an email it can never
+ * receive.
  */
-const verificationEnabled = emailProviderConfigured();
+const verificationEnabled =
+  emailProviderConfigured() && process.env.EMAIL_VERIFICATION_ENABLED === "true";
 
 export const auth = betterAuth({
   user: {
@@ -37,37 +40,41 @@ export const auth = betterAuth({
     requireEmailVerification: verificationEnabled,
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }) => {
+      // Always point the link at the live WEALTHOS domain when one is set,
+      // never at a local dev server or a preview host.
+      const resetUrl = withLiveOrigin(url);
       const { html, text } = authEmail({
         heading: "Reset your password",
         sentence:
           "Someone asked to reset the password for this WEALTHOS account. This link expires in one hour.",
-        url,
+        url: resetUrl,
         action: "Reset password",
       });
-      logEmailFallback("password reset", user.email, url);
-      void sendEmail({
+      logEmailFallback("password reset", user.email, resetUrl);
+      await sendEmail({
         to: user.email,
         subject: "Reset your WEALTHOS password",
         html,
         text,
-        linkUrl: url,
+        linkUrl: resetUrl,
       });
     },
     onExistingUserSignUp: async ({ user }, request) => {
       const origin = request?.url ? new URL(request.url).origin : (process.env.BETTER_AUTH_URL ?? "");
+      const signInUrl = withLiveOrigin(`${origin}/auth/sign-in`);
       const { html, text } = authEmail({
         heading: "You already have a WEALTHOS account",
         sentence:
           "Someone tried to sign up with this email address. If that was you, sign in instead. If it was not, you can ignore this email.",
-        url: `${origin}/auth/sign-in`,
+        url: signInUrl,
         action: "Sign in",
       });
-      void sendEmail({
+      await sendEmail({
         to: user.email,
         subject: "You already have a WEALTHOS account",
         html,
         text,
-        linkUrl: `${origin}/auth/sign-in`,
+        linkUrl: signInUrl,
       });
     },
   },
@@ -77,20 +84,21 @@ export const auth = betterAuth({
     autoSignInAfterVerification: true,
     expiresIn: 60 * 60,
     sendVerificationEmail: async ({ user, url }) => {
+      const verifyUrl = withLiveOrigin(url);
       const { html, text } = authEmail({
         heading: "Verify your email address",
         sentence:
           "Confirm your email to activate your WEALTHOS account. This link expires in one hour.",
-        url,
+        url: verifyUrl,
         action: "Verify email",
       });
-      logEmailFallback("email verification", user.email, url);
-      void sendEmail({
+      logEmailFallback("email verification", user.email, verifyUrl);
+      await sendEmail({
         to: user.email,
         subject: "Verify your WEALTHOS email address",
         html,
         text,
-        linkUrl: url,
+        linkUrl: verifyUrl,
       });
     },
   },
@@ -106,6 +114,11 @@ export const auth = betterAuth({
       sameSite: "none",
       secure: true,
     },
+    // Railway (and other proxies) terminate TLS upstream: honour the
+    // forwarded protocol and host so links and cookies use the live domain.
+    // Only enabled when the live origin is configured, so local development
+    // keeps trusting the plain request host.
+    trustedProxyHeaders: Boolean(process.env.BETTER_AUTH_URL?.trim()),
   },
   secret: process.env.BETTER_AUTH_SECRET,
 });

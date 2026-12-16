@@ -14,7 +14,8 @@
     "db:backup": "bun scripts/backup.ts",
     "db:restore": "bun scripts/restore.ts",
     "db:backup-drill": "bun scripts/backup-drill.ts",
-    "test:beta": "bun scripts/beta-check.ts"
+    "test:beta": "bun scripts/beta-check.ts",
+    "email:check": "bun scripts/email-check.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
@@ -60,6 +61,7 @@
     "lucide-react": "^0.554.0",
     "next": "16.3.3",
     "next-themes": "^0.4.6",
+    "nodemailer": "^10.6.7",
     "pg": "^8.23.1",
     "radix-ui": "^1.6.7",
     "react": "19.2.8",
@@ -78,6 +80,7 @@
     "@eslint/eslintrc": "^3.3.3",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
+    "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.5",
