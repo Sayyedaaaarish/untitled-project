@@ -142,6 +142,49 @@
   .surface {
     @apply rounded-xl border border-border bg-card/70 backdrop-blur-sm;
   }
+  /* Frosted command-center panel with a soft emerald bloom in the corner. */
+  .panel-glow {
+    position: relative;
+    background:
+      radial-gradient(
+        42rem 20rem at 85% -30%,
+        oklch(0.72 0.17 163 / 0.1),
+        transparent 70%
+      ),
+      linear-gradient(180deg, oklch(0.2 0.01 160 / 0.86), oklch(0.165 0.01 160 / 0.86));
+    border: 1px solid oklch(1 0 0 / 0.08);
+    box-shadow:
+      0 1px 0 0 oklch(1 0 0 / 0.05) inset,
+      0 26px 60px -40px rgba(0, 0, 0, 0.95);
+    backdrop-filter: blur(18px) saturate(120%);
+    transition:
+      border-color 0.4s ease,
+      box-shadow 0.4s ease,
+      transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .panel-glow:hover {
+    border-color: oklch(0.72 0.17 163 / 0.28);
+    box-shadow:
+      0 1px 0 0 oklch(1 0 0 / 0.07) inset,
+      0 30px 70px -40px rgba(0, 0, 0, 1);
+  }
+  /* Hairline highlight across the top of the command-center header. */
+  .hairline-top {
+    position: relative;
+  }
+  .hairline-top::before {
+    content: "";
+    position: absolute;
+    inset-inline: 12%;
+    top: 0;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      oklch(0.72 0.17 163 / 0.45),
+      transparent
+    );
+  }
   .glass {
     background: linear-gradient(180deg, oklch(0.22 0.01 160 / 0.9), oklch(0.18 0.01 160 / 0.9));
     backdrop-filter: blur(14px);

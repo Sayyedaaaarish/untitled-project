@@ -1,26 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
   ArrowDownRight,
   ArrowUpRight,
-  Loader2,
+  BrainCircuit,
   Plus,
   RefreshCw,
   Target,
   TrendingUp,
 } from "lucide-react";
-import {
-  Area,
-  AreaChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,49 +28,25 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { getJson, postJson } from "@/lib/client-api";
-import { formatCompactInr, formatInr } from "@/lib/format";
+import { formatInr } from "@/lib/format";
 import { useSession } from "@/lib/auth-client";
 import { UsageMeter } from "@/components/usage-meter";
-
-type Projection = {
-  id: string;
-  type: "revenue" | "expense";
-  category: string;
-  amount: number;
-  month: string;
-};
-
-type Target = {
-  month: string;
-  revenueTarget: number;
-  profitTarget: number;
-};
-
-type Finance = {
-  month: string;
-  actual: {
-    revenue: number;
-    expenses: number;
-    profit: number;
-    count: number;
-    byCategory: { category: string; revenue: number; expenses: number }[];
-  };
-  projection: {
-    revenue: number;
-    expenses: number;
-    profit: number;
-    byCategory: { category: string; revenue: number; expenses: number }[];
-  };
-  series: { month: string; revenue: number; expenses: number; profit: number }[];
-  transactions: {
-    id: string;
-    type: "revenue" | "expense";
-    category: string;
-    amount: number;
-    note: string | null;
-    occurredOn: string;
-  }[];
-};
+import { Reveal } from "@/components/reveal";
+import { CountUp } from "@/components/dashboard/count-up";
+import { ProgressBar, ProgressRing } from "@/components/dashboard/progress";
+import { CashFlowChart, MonthlyPerformanceChart } from "@/components/dashboard/finance-charts";
+import {
+  ActivityFeed,
+  GrowthTimeline,
+  InsightsPanel,
+  MonthlyPerformance,
+} from "@/components/dashboard/panels";
+import type {
+  Finance,
+  FinanceInsights,
+  Projection,
+  Target as TargetRow,
+} from "@/lib/finance-types";
 
 function monthLabel(month: string) {
   const [y, m] = month.split("-").map(Number);
@@ -90,9 +57,35 @@ function monthLabel(month: string) {
   });
 }
 
+function MiniSparkline({
+  points,
+  tone = "emerald",
+}: {
+  points: number[];
+  tone?: "emerald" | "silver";
+}) {
+  if (points.length < 2) return null;
+  const max = Math.max(1, ...points);
+  const step = 100 / (points.length - 1);
+  const path = points
+    .map((p, i) => `${i === 0 ? "M" : "L"}${i * step},${34 - (p / max) * 30}`)
+    .join(" ");
+  const stroke = tone === "emerald" ? "#34d399" : "#cbd5e1";
+  return (
+    <svg viewBox="0 0 100 36" preserveAspectRatio="none" className="h-9 w-full" aria-hidden>
+      <path
+        d={`${path} L100,36 L0,36 Z`}
+        fill={tone === "emerald" ? "rgba(52,211,153,0.14)" : "rgba(203,213,225,0.10)"}
+      />
+      <path d={path} fill="none" stroke={stroke} strokeWidth={1.6} strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function WealthDashboard() {
   const { data: session, isPending: sessionPending } = useSession();
   const [finance, setFinance] = useState<Finance | null>(null);
+  const [insights, setInsights] = useState<FinanceInsights | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -114,7 +107,7 @@ export function WealthDashboard() {
   const [savingEntry, setSavingEntry] = useState(false);
 
   const [projections, setProjections] = useState<Projection[]>([]);
-  const [targets, setTargets] = useState<Target | null>(null);
+  const [targets, setTargets] = useState<TargetRow | null>(null);
   const [projectionOpen, setProjectionOpen] = useState(false);
   const [projectionType, setProjectionType] = useState<"revenue" | "expense">("revenue");
   const [projectionCategory, setProjectionCategory] = useState("");
@@ -122,27 +115,30 @@ export function WealthDashboard() {
   const [projectionError, setProjectionError] = useState<string | null>(null);
   const [savingProjection, setSavingProjection] = useState(false);
 
+  const [aiPending, setAiPending] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+
   const load = useCallback(
     async (isRefresh = false) => {
       if (isRefresh) setRefreshing(true);
       else setLoading(true);
       setError(null);
-      const { data, error: apiError } = await getJson<Finance>(
-        `/api/finance?month=${month}`,
-      );
-      const [projectionRes, targetRes] = await Promise.all([
+      const [financeRes, projectionRes, targetRes, insightRes] = await Promise.all([
+        getJson<Finance>(`/api/finance?month=${month}`),
         getJson<{ projections: Projection[] }>(`/api/finance/projections?month=${month}`),
-        getJson<{ targets: Target[] }>(`/api/finance/targets?month=${month}`),
+        getJson<{ targets: TargetRow[] }>(`/api/finance/targets?month=${month}`),
+        getJson<FinanceInsights>("/api/finance/insights"),
       ]);
       setLoading(false);
       setRefreshing(false);
-      if (apiError) {
-        setError(apiError);
+      if (financeRes.error) {
+        setError(financeRes.error);
         return;
       }
-      setFinance(data ?? null);
+      setFinance(financeRes.data ?? null);
       setProjections(projectionRes.data?.projections ?? []);
       setTargets(targetRes.data?.targets?.[0] ?? null);
+      if (insightRes.data) setInsights(insightRes.data);
     },
     [month],
   );
@@ -161,6 +157,38 @@ export function WealthDashboard() {
     setTargetRevenue(targets.revenueTarget ? String(targets.revenueTarget / 100) : "");
     setTargetProfit(targets.profitTarget ? String(targets.profitTarget / 100) : "");
   }, [targets]);
+
+  const askAi = useCallback(async () => {
+    setAiPending(true);
+    setAiError(null);
+    try {
+      const res = await fetch("/api/finance/insights?ai=1", { cache: "no-store" });
+      const payload = (await res.json()) as FinanceInsights & { error?: string };
+      if (!res.ok) {
+        setAiError(payload?.error ?? "The AI could not add its read. Try again shortly.");
+        return;
+      }
+      if (payload.aiStatus === "unavailable") {
+        setAiError(
+          "The AI provider is not answering right now, so your computed insights are shown instead. Try again in a moment.",
+        );
+      }
+      setInsights((current) =>
+        current
+          ? {
+              ...current,
+              insights: payload.insights ?? current.insights,
+              source: payload.source ?? current.source,
+              aiStatus: payload.aiStatus ?? current.aiStatus,
+            }
+          : current,
+      );
+    } catch {
+      setAiError("The AI could not be reached. Your computed insights are still below.");
+    } finally {
+      setAiPending(false);
+    }
+  }, []);
 
   async function saveTarget(event: React.FormEvent) {
     event.preventDefault();
@@ -241,6 +269,39 @@ export function WealthDashboard() {
     load(true);
   }
 
+  const history = useMemo(() => insights?.history ?? [], [insights]);
+  /** Months that actually have entries — empty months are left out of the charts. */
+  const chartHistory = useMemo(
+    () => history.filter((point) => point.count > 0),
+    [history],
+  );
+  const currentMonthPoint = useMemo(
+    () => history.find((point) => point.month === month) ?? null,
+    [history, month],
+  );
+  const previousPoint = useMemo(() => {
+    const earlier = history.filter((point) => point.month < month && point.count > 0);
+    return earlier.at(-1) ?? null;
+  }, [history, month]);
+
+  const revenueDelta = useMemo(() => {
+    if (!currentMonthPoint || !previousPoint || previousPoint.revenue <= 0) return null;
+    return {
+      percent: ((currentMonthPoint.revenue - previousPoint.revenue) / previousPoint.revenue) * 100,
+      base: previousPoint,
+    };
+  }, [currentMonthPoint, previousPoint]);
+
+  const revenueProgress = useMemo(() => {
+    if (!targets || targets.revenueTarget <= 0) return null;
+    return Math.min(100, ((finance?.actual.revenue ?? 0) / targets.revenueTarget) * 100);
+  }, [targets, finance]);
+
+  const profitProgress = useMemo(() => {
+    if (!targets || targets.profitTarget <= 0) return null;
+    return Math.min(100, ((finance?.actual.profit ?? 0) / targets.profitTarget) * 100);
+  }, [targets, finance]);
+
   if (sessionPending) {
     return (
       <div className="space-y-4">
@@ -275,7 +336,7 @@ export function WealthDashboard() {
     return (
       <div className="space-y-4">
         <div className="shimmer h-9 w-64 rounded-lg" />
-        <div className="grid gap-3 sm:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="shimmer h-28 rounded-xl" />
           ))}
@@ -304,21 +365,47 @@ export function WealthDashboard() {
 
   const actual = finance?.actual;
   const projection = finance?.projection;
-  const chartData = (finance?.series ?? []).map((s) => ({
-    ...s,
-    label: monthLabel(s.month),
-  }));
+  const hasRecords = (insights?.totals.count ?? 0) > 0;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <Reveal className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Wealth Dashboard</h1>
-          <p className="text-sm text-muted-foreground">
-            Actuals come from entries you record. Projections are what you expect — the two
-            are never mixed.
+          <div className="flex items-center gap-2">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald/30 bg-emerald/10 text-emerald-200">
+              <BrainCircuit className="h-4.5 w-4.5" aria-hidden />
+            </span>
+            <div>
+              <h1 className="text-2xl font-semibold tracking-tight glow-heading">
+                Business Command Center
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                Every figure below comes from entries you recorded. Actuals and projections are
+                never mixed.
+              </p>
+            </div>
+          </div>
+          <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald shadow-[0_0_8px_oklch(0.72_0.17_163/0.9)]" aria-hidden />
+              Live · {insights?.totals.count ?? 0} entries
+            </span>
+            <span>
+              {insights?.totals.monthsActive ?? 0} month
+              {(insights?.totals.monthsActive ?? 0) === 1 ? "" : "s"} on record
+            </span>
+            {insights?.totals.lastEntryOn ? (
+              <span>
+                Last entry{" "}
+                {new Date(insights.totals.lastEntryOn).toLocaleDateString("en-IN", {
+                  day: "numeric",
+                  month: "short",
+                })}
+              </span>
+            ) : null}
           </p>
         </div>
+
         <div className="flex items-center gap-2">
           <Input
             type="month"
@@ -412,7 +499,7 @@ export function WealthDashboard() {
             </DialogContent>
           </Dialog>
         </div>
-      </div>
+      </Reveal>
 
       {error ? (
         <p role="alert" className="text-sm text-destructive">
@@ -424,29 +511,41 @@ export function WealthDashboard() {
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard
-          label="Revenue (actual)"
-          value={formatInr(actual?.revenue ?? 0)}
+          label={`Revenue · ${monthLabel(month)}`}
+          value={actual?.revenue ?? 0}
           icon={ArrowUpRight}
           tone="positive"
-          hint={actual?.count ? "From your recorded entries" : "No entries recorded yet"}
+          spark={history.map((point) => point.revenue)}
+          delta={
+            revenueDelta
+              ? {
+                  percent: revenueDelta.percent,
+                  label: `vs ${monthLabel(revenueDelta.base.month)}`,
+                }
+              : null
+          }
+          hint={actual?.count ? `${actual.count} entries this month` : "No entries recorded yet"}
         />
         <MetricCard
-          label="Expenses (actual)"
-          value={formatInr(actual?.expenses ?? 0)}
+          label={`Expenses · ${monthLabel(month)}`}
+          value={actual?.expenses ?? 0}
           icon={ArrowDownRight}
           tone="negative"
-          hint={actual?.count ? "From your recorded entries" : "No entries recorded yet"}
+          spark={history.map((point) => point.expenses)}
+          sparkTone="silver"
+          hint={actual?.count ? `${actual.count} entries this month` : "No entries recorded yet"}
         />
         <MetricCard
-          label="Profit (actual)"
-          value={formatInr(actual?.profit ?? 0)}
+          label={`Profit · ${monthLabel(month)}`}
+          value={actual?.profit ?? 0}
           icon={TrendingUp}
           tone={actual && actual.profit >= 0 ? "positive" : "negative"}
+          spark={history.map((point) => point.profit)}
           hint={actual?.count ? "Revenue minus expenses" : "No entries recorded yet"}
         />
         <MetricCard
-          label="Revenue (projection)"
-          value={projections.length ? formatInr(projection?.revenue ?? 0) : "Not set"}
+          label="Projection"
+          value={projections.length ? (projection?.revenue ?? 0) : null}
           icon={Target}
           tone="muted"
           hint={
@@ -458,320 +557,397 @@ export function WealthDashboard() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+        <Reveal>
+          <Card className="surface panel-glow h-full">
+            <CardHeader>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <CardTitle className="text-base">Cash flow</CardTitle>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Revenue, expenses and profit across every month you have recorded.
+                  </p>
+                </div>
+                <span className="rounded-full border border-border px-2.5 py-1 text-[11px] text-muted-foreground">
+                  {monthLabel(month)}
+                </span>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {hasRecords ? (
+                <CashFlowChart data={chartHistory} />
+              ) : (
+                <EmptyChartState onAdd={() => setEntryOpen(true)} />
+              )}
+            </CardContent>
+          </Card>
+        </Reveal>
+
+        <Reveal delay={80}>
+          <Card className="surface h-full">
+            <CardHeader>
+              <CardTitle className="text-base">Target progress</CardTitle>
+              <p className="mt-1 text-sm text-muted-foreground">
+                How this month is tracking against the target you set.
+              </p>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              <div className="flex items-center gap-4">
+                <ProgressRing
+                  value={revenueProgress ?? 0}
+                  tone={revenueProgress !== null && revenueProgress >= 100 ? "emerald" : "silver"}
+                >
+                  <span className="text-sm font-semibold tabular-nums">
+                    {revenueProgress === null ? "—" : `${Math.round(revenueProgress)}%`}
+                  </span>
+                  <span className="text-[10px] tracking-wide text-muted-foreground uppercase">
+                    Revenue
+                  </span>
+                </ProgressRing>
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <p className="text-sm">
+                    <CountUp
+                      value={actual?.revenue ?? 0}
+                      format={(v) => formatInr(v)}
+                      className="tabular-nums text-foreground"
+                    />{" "}
+                    <span className="text-xs text-muted-foreground">of target</span>
+                  </p>
+                  <ProgressBar
+                    value={revenueProgress ?? 0}
+                    label="Revenue target progress"
+                    className="mt-2"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {targets && targets.revenueTarget > 0
+                      ? `Target ${formatInr(targets.revenueTarget)}`
+                      : "Set a revenue target to track this"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">Profit target</span>
+                  <span className="tabular-nums text-foreground">
+                    {targets && targets.profitTarget > 0
+                      ? `${formatInr(actual?.profit ?? 0)} / ${formatInr(targets.profitTarget)}`
+                      : "Not set"}
+                  </span>
+                </div>
+                <ProgressBar
+                  value={profitProgress ?? 0}
+                  tone={profitProgress !== null && profitProgress >= 100 ? "emerald" : "silver"}
+                  label="Profit target progress"
+                />
+              </div>
+
+              <form onSubmit={saveTarget} className="space-y-3 border-t border-border pt-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <Label htmlFor="targetRevenue">Revenue target (₹)</Label>
+                    <Input
+                      id="targetRevenue"
+                      type="number"
+                      inputMode="decimal"
+                      min="0"
+                      placeholder="100000"
+                      value={targetRevenue}
+                      onChange={(e) => setTargetRevenue(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="targetProfit">Profit target (₹)</Label>
+                    <Input
+                      id="targetProfit"
+                      type="number"
+                      inputMode="decimal"
+                      min="0"
+                      placeholder="60000"
+                      value={targetProfit}
+                      onChange={(e) => setTargetProfit(e.target.value)}
+                    />
+                  </div>
+                </div>
+                <Button type="submit" className="w-full rounded-lg" disabled={savingTarget}>
+                  {savingTarget ? "Saving…" : "Save target"}
+                </Button>
+                {targetSaved ? (
+                  <p className="text-xs text-emerald-200">{targetSaved}</p>
+                ) : null}
+              </form>
+            </CardContent>
+          </Card>
+        </Reveal>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+        <Reveal>
+          <Card className="surface h-full">
+            <CardHeader>
+              <CardTitle className="text-base">AI business insights</CardTitle>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Observations calculated from your recorded entries — no estimated or sample
+                numbers.
+              </p>
+            </CardHeader>
+            <CardContent>
+              {insights ? (
+                <InsightsPanel
+                  insights={insights.insights}
+                  source={insights.source}
+                  onAskAi={askAi}
+                  aiPending={aiPending}
+                  aiError={aiError}
+                />
+              ) : (
+                <div className="shimmer h-32 rounded-xl" />
+              )}
+            </CardContent>
+          </Card>
+        </Reveal>
+
+        <Reveal delay={80}>
+          <Card className="surface h-full">
+            <CardHeader>
+              <CardTitle className="text-base">Business growth timeline</CardTitle>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Milestones taken from the dates on your entries.
+              </p>
+            </CardHeader>
+            <CardContent>
+              <GrowthTimeline items={insights?.timeline ?? []} />
+            </CardContent>
+          </Card>
+        </Reveal>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+        <Reveal>
+          <Card className="surface h-full">
+            <CardHeader>
+              <CardTitle className="text-base">Monthly performance</CardTitle>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Revenue and costs per month, with profit tracked across them.
+              </p>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              {hasRecords ? (
+                <>
+                  <MonthlyPerformanceChart data={chartHistory} />
+                  <MonthlyPerformance history={history} />
+                </>
+              ) : (
+                <EmptyChartState onAdd={() => setEntryOpen(true)} />
+              )}
+            </CardContent>
+          </Card>
+        </Reveal>
+
+        <Reveal delay={80}>
+          <Card className="surface h-full">
+            <CardHeader>
+              <CardTitle className="text-base">Recent activity</CardTitle>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Your latest entries across every month.
+              </p>
+            </CardHeader>
+            <CardContent>
+              <ActivityFeed items={insights?.activity ?? []} />
+            </CardContent>
+          </Card>
+        </Reveal>
+      </div>
+
+      <Reveal>
         <Card className="surface">
           <CardHeader>
-            <CardTitle className="text-base">Actual revenue, last 6 months</CardTitle>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <CardTitle className="text-base">Projections for this month</CardTitle>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  What you expect to earn and spend. These are estimates you set — they are never
+                  counted as actual money.
+                </p>
+              </div>
+              <Dialog open={projectionOpen} onOpenChange={setProjectionOpen}>
+                <DialogTrigger asChild>
+                  <Button variant="outline" className="rounded-lg">
+                    <Plus className="mr-2 h-4 w-4" aria-hidden />
+                    Add projection
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <form onSubmit={addProjection}>
+                    <DialogHeader>
+                      <DialogTitle>Add a projection</DialogTitle>
+                      <DialogDescription>
+                        A forward-looking estimate for {month}, kept separate from actuals.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-4 py-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="projectionType">Type</Label>
+                        <Tabs
+                          value={projectionType}
+                          onValueChange={(v) => setProjectionType(v as "revenue" | "expense")}
+                        >
+                          <TabsList>
+                            <TabsTrigger value="revenue">Expected revenue</TabsTrigger>
+                            <TabsTrigger value="expense">Expected expense</TabsTrigger>
+                          </TabsList>
+                        </Tabs>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="projectionCategory">Category</Label>
+                        <Input
+                          id="projectionCategory"
+                          placeholder="Course sales, software, ads"
+                          value={projectionCategory}
+                          onChange={(e) => setProjectionCategory(e.target.value)}
+                          required
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="projectionAmount">Amount (₹)</Label>
+                        <Input
+                          id="projectionAmount"
+                          type="number"
+                          inputMode="decimal"
+                          min="1"
+                          step="1"
+                          placeholder="25000"
+                          value={projectionAmount}
+                          onChange={(e) => setProjectionAmount(e.target.value)}
+                          required
+                        />
+                      </div>
+                      {projectionError ? (
+                        <p role="alert" className="text-sm text-destructive">
+                          {projectionError}
+                        </p>
+                      ) : null}
+                    </div>
+                    <DialogFooter>
+                      <Button type="submit" disabled={savingProjection} className="rounded-lg">
+                        {savingProjection ? "Saving…" : "Save projection"}
+                      </Button>
+                    </DialogFooter>
+                  </form>
+                </DialogContent>
+              </Dialog>
+            </div>
           </CardHeader>
           <CardContent>
-            {chartData.every((d) => d.revenue === 0 && d.expenses === 0) ? (
-              <EmptyChartState onAdd={() => setEntryOpen(true)} />
-            ) : (
-              <div className="h-64 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id="rev" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#34d399" stopOpacity={0.35} />
-                        <stop offset="100%" stopColor="#34d399" stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid stroke="rgba(255,255,255,0.07)" vertical={false} />
-                    <XAxis
-                      dataKey="label"
-                      stroke="rgba(255,255,255,0.4)"
-                      fontSize={11}
-                      tickLine={false}
-                      axisLine={false}
-                    />
-                    <YAxis
-                      stroke="rgba(255,255,255,0.4)"
-                      fontSize={11}
-                      tickLine={false}
-                      axisLine={false}
-                      width={48}
-                      tickFormatter={(v: number) => formatCompactInr(v)}
-                    />
-                    <Tooltip
-                      contentStyle={{
-                        background: "oklch(0.19 0 0)",
-                        border: "1px solid rgba(255,255,255,0.1)",
-                        borderRadius: 12,
-                        fontSize: 12,
-                      }}
-                      formatter={(value, name) => [formatInr(Number(value)), String(name)]}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="revenue"
-                      name="Revenue"
-                      stroke="#34d399"
-                      strokeWidth={2}
-                      fill="url(#rev)"
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="expenses"
-                      name="Expenses"
-                      stroke="#94a3b8"
-                      strokeWidth={1.5}
-                      fill="transparent"
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
+            {!projections.length ? (
+              <div className="rounded-lg border border-dashed border-border px-4 py-8 text-center">
+                <p className="text-sm font-medium">No projections set</p>
+                <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
+                  Add what you expect this month, then compare it with what you actually record.
+                </p>
               </div>
+            ) : (
+              <>
+                <ul className="divide-y divide-border">
+                  {projections.map((p) => (
+                    <li key={p.id} className="flex items-center justify-between gap-3 py-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium">{p.category}</p>
+                        <p className="text-xs text-muted-foreground">Projection — estimate only</p>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <Badge
+                          variant="outline"
+                          className={
+                            p.type === "revenue"
+                              ? "border-emerald/40 text-emerald-200"
+                              : "border-silver/30 text-silver"
+                          }
+                        >
+                          {p.type === "revenue" ? "expected revenue" : "expected expense"}
+                        </Badge>
+                        <span className="tabular-nums text-sm text-muted-foreground">
+                          {p.type === "revenue" ? "+" : "−"}
+                          {formatInr(p.amount)}
+                        </span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-4 grid gap-2 sm:grid-cols-3">
+                  <div className="rounded-lg border border-border bg-background/50 p-3 text-sm">
+                    <p className="text-xs text-muted-foreground">Projected revenue</p>
+                    <p className="mt-1 font-medium tabular-nums">
+                      {formatInr(projection?.revenue ?? 0)}
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-border bg-background/50 p-3 text-sm">
+                    <p className="text-xs text-muted-foreground">Projected expenses</p>
+                    <p className="mt-1 font-medium tabular-nums">
+                      {formatInr(projection?.expenses ?? 0)}
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-border bg-background/50 p-3 text-sm">
+                    <p className="text-xs text-muted-foreground">Projected profit</p>
+                    <p className="mt-1 font-medium tabular-nums">
+                      {formatInr(projection?.profit ?? 0)}
+                    </p>
+                  </div>
+                </div>
+              </>
             )}
           </CardContent>
         </Card>
+      </Reveal>
 
+      <Reveal>
         <Card className="surface">
           <CardHeader>
-            <CardTitle className="text-base">Monthly target</CardTitle>
+            <CardTitle className="text-base">Entries this month</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <form onSubmit={saveTarget} className="space-y-3">
-              <div className="space-y-2">
-                <Label htmlFor="targetRevenue">Revenue target (₹)</Label>
-                <Input
-                  id="targetRevenue"
-                  type="number"
-                  inputMode="decimal"
-                  min="0"
-                  placeholder="100000"
-                  value={targetRevenue}
-                  onChange={(e) => setTargetRevenue(e.target.value)}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="targetProfit">Profit target (₹)</Label>
-                <Input
-                  id="targetProfit"
-                  type="number"
-                  inputMode="decimal"
-                  min="0"
-                  placeholder="60000"
-                  value={targetProfit}
-                  onChange={(e) => setTargetProfit(e.target.value)}
-                />
-              </div>
-              <Button type="submit" className="w-full rounded-lg" disabled={savingTarget}>
-                {savingTarget ? "Saving…" : "Save target"}
-              </Button>
-              {targetSaved ? (
-                <p className="text-xs text-emerald-200">{targetSaved}</p>
-              ) : null}
-            </form>
-            {actual ? (
-              <div className="rounded-lg border border-border bg-background/50 p-3 text-sm">
-                <p className="text-muted-foreground">
-                  Actual revenue this month:{" "}
-                  <span className="text-foreground">{formatInr(actual.revenue)}</span>
-                </p>
-                <p className="mt-1 text-muted-foreground">
-                  Actual profit this month:{" "}
-                  <span className="text-foreground">{formatInr(actual.profit)}</span>
-                </p>
-                {targets && targets.revenueTarget > 0 ? (
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    Against a target of {formatInr(targets.revenueTarget)} revenue and{" "}
-                    {formatInr(targets.profitTarget)} profit.
-                  </p>
-                ) : (
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    Add a target above to see progress against it.
-                  </p>
-                )}
-              </div>
-            ) : null}
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card className="surface">
-        <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <CardTitle className="text-base">Projections for this month</CardTitle>
-              <p className="mt-1 text-sm text-muted-foreground">
-                What you expect to earn and spend. These are estimates you set — they are never
-                counted as actual money.
-              </p>
-            </div>
-            <Dialog open={projectionOpen} onOpenChange={setProjectionOpen}>
-              <DialogTrigger asChild>
-                <Button variant="outline" className="rounded-lg">
-                  <Plus className="mr-2 h-4 w-4" aria-hidden />
-                  Add projection
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <form onSubmit={addProjection}>
-                  <DialogHeader>
-                    <DialogTitle>Add a projection</DialogTitle>
-                    <DialogDescription>
-                      A forward-looking estimate for {month}, kept separate from actuals.
-                    </DialogDescription>
-                  </DialogHeader>
-                  <div className="space-y-4 py-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="projectionType">Type</Label>
-                      <Tabs
-                        value={projectionType}
-                        onValueChange={(v) => setProjectionType(v as "revenue" | "expense")}
-                      >
-                        <TabsList>
-                          <TabsTrigger value="revenue">Expected revenue</TabsTrigger>
-                          <TabsTrigger value="expense">Expected expense</TabsTrigger>
-                        </TabsList>
-                      </Tabs>
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="projectionCategory">Category</Label>
-                      <Input
-                        id="projectionCategory"
-                        placeholder="Course sales, software, ads"
-                        value={projectionCategory}
-                        onChange={(e) => setProjectionCategory(e.target.value)}
-                        required
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="projectionAmount">Amount (₹)</Label>
-                      <Input
-                        id="projectionAmount"
-                        type="number"
-                        inputMode="decimal"
-                        min="1"
-                        step="1"
-                        placeholder="25000"
-                        value={projectionAmount}
-                        onChange={(e) => setProjectionAmount(e.target.value)}
-                        required
-                      />
-                    </div>
-                    {projectionError ? (
-                      <p role="alert" className="text-sm text-destructive">
-                        {projectionError}
-                      </p>
-                    ) : null}
-                  </div>
-                  <DialogFooter>
-                    <Button type="submit" disabled={savingProjection} className="rounded-lg">
-                      {savingProjection ? "Saving…" : "Save projection"}
-                    </Button>
-                  </DialogFooter>
-                </form>
-              </DialogContent>
-            </Dialog>
-          </div>
-        </CardHeader>
-        <CardContent>
-          {!projections.length ? (
-            <div className="rounded-lg border border-dashed border-border px-4 py-8 text-center">
-              <p className="text-sm font-medium">No projections set</p>
-              <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
-                Add what you expect this month, then compare it with what you actually record.
-              </p>
-            </div>
-          ) : (
-            <>
+          <CardContent>
+            {!finance?.transactions.length ? (
+              <EmptyState onAdd={() => setEntryOpen(true)} />
+            ) : (
               <ul className="divide-y divide-border">
-                {projections.map((p) => (
-                  <li key={p.id} className="flex items-center justify-between gap-3 py-3">
+                {finance.transactions.map((t) => (
+                  <li key={t.id} className="flex items-center justify-between gap-3 py-3">
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium">{p.category}</p>
-                      <p className="text-xs text-muted-foreground">Projection — estimate only</p>
+                      <p className="truncate text-sm font-medium">{t.category}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {new Date(t.occurredOn).toLocaleDateString("en-IN", {
+                          day: "numeric",
+                          month: "short",
+                        })}
+                        {t.note ? ` · ${t.note}` : ""}
+                      </p>
                     </div>
                     <div className="flex items-center gap-3">
                       <Badge
                         variant="outline"
                         className={
-                          p.type === "revenue"
+                          t.type === "revenue"
                             ? "border-emerald/40 text-emerald-200"
                             : "border-silver/30 text-silver"
                         }
                       >
-                        {p.type === "revenue" ? "expected revenue" : "expected expense"}
+                        {t.type}
                       </Badge>
-                      <span className="tabular-nums text-sm text-muted-foreground">
-                        {p.type === "revenue" ? "+" : "−"}
-                        {formatInr(p.amount)}
+                      <span
+                        className={`tabular-nums text-sm ${
+                          t.type === "revenue" ? "text-emerald-200" : "text-foreground"
+                        }`}
+                      >
+                        {t.type === "revenue" ? "+" : "−"}
+                        {formatInr(t.amount)}
                       </span>
                     </div>
                   </li>
                 ))}
               </ul>
-              <div className="mt-4 grid gap-2 sm:grid-cols-3">
-                <div className="rounded-lg border border-border bg-background/50 p-3 text-sm">
-                  <p className="text-xs text-muted-foreground">Projected revenue</p>
-                  <p className="mt-1 font-medium tabular-nums">
-                    {formatInr(projection?.revenue ?? 0)}
-                  </p>
-                </div>
-                <div className="rounded-lg border border-border bg-background/50 p-3 text-sm">
-                  <p className="text-xs text-muted-foreground">Projected expenses</p>
-                  <p className="mt-1 font-medium tabular-nums">
-                    {formatInr(projection?.expenses ?? 0)}
-                  </p>
-                </div>
-                <div className="rounded-lg border border-border bg-background/50 p-3 text-sm">
-                  <p className="text-xs text-muted-foreground">Projected profit</p>
-                  <p className="mt-1 font-medium tabular-nums">
-                    {formatInr(projection?.profit ?? 0)}
-                  </p>
-                </div>
-              </div>
-            </>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card className="surface">
-        <CardHeader>
-          <CardTitle className="text-base">Entries this month</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {!finance?.transactions.length ? (
-            <EmptyState onAdd={() => setEntryOpen(true)} />
-          ) : (
-            <ul className="divide-y divide-border">
-              {finance.transactions.map((t) => (
-                <li key={t.id} className="flex items-center justify-between gap-3 py-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{t.category}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {new Date(t.occurredOn).toLocaleDateString("en-IN", {
-                        day: "numeric",
-                        month: "short",
-                      })}
-                      {t.note ? ` · ${t.note}` : ""}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <Badge
-                      variant="outline"
-                      className={
-                        t.type === "revenue"
-                          ? "border-emerald/40 text-emerald-200"
-                          : "border-silver/30 text-silver"
-                      }
-                    >
-                      {t.type}
-                    </Badge>
-                    <span
-                      className={`tabular-nums text-sm ${
-                        t.type === "revenue" ? "text-emerald-200" : "text-foreground"
-                      }`}
-                    >
-                      {t.type === "revenue" ? "+" : "−"}
-                      {formatInr(t.amount)}
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
+            )}
+          </CardContent>
+        </Card>
+      </Reveal>
     </div>
   );
 }
@@ -782,15 +958,25 @@ function MetricCard({
   icon: Icon,
   tone,
   hint,
+  spark,
+  sparkTone = "emerald",
+  delta,
 }: {
   label: string;
-  value: string;
+  value: number | null;
   icon: typeof ArrowUpRight;
   tone: "positive" | "negative" | "muted";
   hint?: string;
+  spark?: number[];
+  sparkTone?: "emerald" | "silver";
+  delta?: { percent: number; label: string } | null;
 }) {
   return (
-    <div className="surface p-4">
+    <div className="surface group relative overflow-hidden p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-emerald/30 hover:shadow-[0_22px_50px_-28px_rgba(0,0,0,0.95)]">
+      <span
+        className="pointer-events-none absolute -top-16 -right-10 h-32 w-32 rounded-full bg-emerald/12 opacity-0 blur-2xl transition-opacity duration-500 group-hover:opacity-100"
+        aria-hidden
+      />
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground">{label}</p>
         <Icon
@@ -804,8 +990,29 @@ function MetricCard({
           aria-hidden
         />
       </div>
-      <p className="mt-2 text-2xl font-semibold tabular-nums">{value}</p>
+      <p className="mt-2 text-2xl font-semibold tabular-nums">
+        {value === null ? (
+          "Not set"
+        ) : (
+          <CountUp value={value} format={(v) => formatInr(v)} />
+        )}
+      </p>
+      {delta ? (
+        <p
+          className={`mt-1 inline-flex items-center gap-1 text-xs tabular-nums ${
+            delta.percent >= 0 ? "text-emerald-300" : "text-silver"
+          }`}
+        >
+          {delta.percent >= 0 ? "+" : ""}
+          {Math.round(delta.percent)}% <span className="text-muted-foreground">{delta.label}</span>
+        </p>
+      ) : null}
       {hint ? <p className="mt-1 text-xs text-muted-foreground">{hint}</p> : null}
+      {spark && spark.length > 1 ? (
+        <div className="mt-2">
+          <MiniSparkline points={spark} tone={sparkTone} />
+        </div>
+      ) : null}
     </div>
   );
 }

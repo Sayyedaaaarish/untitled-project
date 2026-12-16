@@ -65,8 +65,8 @@ export async function GET(request: Request) {
       return {
         month: key,
         revenue: sum(rows, "revenue"),
-        expenses: sum(rows, "expenses"),
-        profit: sum(rows, "revenue") - sum(rows, "expenses"),
+        expenses: sum(rows, "expense"),
+        profit: sum(rows, "revenue") - sum(rows, "expense"),
       };
     });
 
@@ -74,15 +74,15 @@ export async function GET(request: Request) {
       month,
       actual: {
         revenue: sum(monthTx, "revenue"),
-        expenses: sum(monthTx, "expenses"),
-        profit: sum(monthTx, "revenue") - sum(monthTx, "expenses"),
+        expenses: sum(monthTx, "expense"),
+        profit: sum(monthTx, "revenue") - sum(monthTx, "expense"),
         count: monthTx.length,
         byCategory: byCategory(monthTx),
       },
       projection: {
         revenue: sum(monthProj, "revenue"),
-        expenses: sum(monthProj, "expenses"),
-        profit: sum(monthProj, "revenue") - sum(monthProj, "expenses"),
+        expenses: sum(monthProj, "expense"),
+        profit: sum(monthProj, "revenue") - sum(monthProj, "expense"),
         byCategory: byCategory(monthProj),
       },
       series: monthlySeries,
