@@ -135,7 +135,7 @@ export default async function AdminPage({
                           ? "border-destructive/40 text-destructive"
                           : report.type === "contact"
                             ? "border-amber-400/40 text-amber-200"
-                            : "border-emerald/30 text-emerald-200"
+                            : "border-ice/30 text-ice-800"
                       }
                     >
                       {report.type}
@@ -201,8 +201,8 @@ function FilterLink({
       href={href}
       className={`rounded-lg border px-3 py-1.5 text-sm capitalize transition-colors ${
         active
-          ? "border-emerald/40 bg-emerald/10 text-emerald-200"
-          : "border-border text-muted-foreground hover:bg-white/5 hover:text-foreground"
+          ? "border-ice/40 bg-ice/10 text-ice-800"
+          : "border-border text-muted-foreground hover:bg-accent hover:text-foreground"
       }`}
     >
       {label}

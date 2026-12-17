@@ -15,10 +15,10 @@ export function HeroVisual() {
       <div className="surface relative overflow-hidden rounded-2xl p-5 shadow-[0_30px_80px_-40px_rgba(0,0,0,0.9)]">
         <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
           <span>Connected systems</span>
-          <span className="inline-flex items-center gap-1.5 text-emerald-300">
+          <span className="inline-flex items-center gap-1.5 text-ice-700">
             <span className="relative flex h-1.5 w-1.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald opacity-70" />
-              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald" />
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-ice opacity-70" />
+              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-ice" />
             </span>
             Live
           </span>
@@ -32,13 +32,13 @@ export function HeroVisual() {
         >
           <defs>
             <linearGradient id="wealthos-growth" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="oklch(0.72 0.17 163)" stopOpacity="0.25" />
-              <stop offset="55%" stopColor="oklch(0.78 0.16 163)" />
-              <stop offset="100%" stopColor="oklch(0.92 0.1 163)" />
+              <stop offset="0%" stopColor="rgb(128 191 255)" stopOpacity="0.25" />
+              <stop offset="55%" stopColor="rgb(154 211 255)" />
+              <stop offset="100%" stopColor="rgb(220 241 255)" />
             </linearGradient>
             <linearGradient id="wealthos-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="oklch(0.72 0.17 163)" stopOpacity="0.28" />
-              <stop offset="100%" stopColor="oklch(0.72 0.17 163)" stopOpacity="0" />
+              <stop offset="0%" stopColor="rgb(128 191 255)" stopOpacity="0.28" />
+              <stop offset="100%" stopColor="rgb(128 191 255)" stopOpacity="0" />
             </linearGradient>
             <filter id="wealthos-glow" x="-40%" y="-40%" width="180%" height="180%">
               <feGaussianBlur stdDeviation="5" result="blur" />
@@ -92,7 +92,7 @@ export function HeroVisual() {
           ].map((node, index) => (
             <g key={`${node.x}-${node.y}`} className="wealthos-node" style={{ animationDelay: `${index * 220}ms` }}>
               <circle cx={node.x} cy={node.y} r={node.r + 7} fill="oklch(0.72 0.17 163 / 14%)" />
-              <circle cx={node.x} cy={node.y} r={node.r} fill="oklch(0.85 0.14 163)" />
+              <circle cx={node.x} cy={node.y} r={node.r} fill="rgb(166 219 255)" />
             </g>
           ))}
         </svg>
@@ -108,7 +108,7 @@ export function HeroVisual() {
               className="rounded-xl border border-border/70 bg-background/50 px-2 py-3"
             >
               <p className="text-sm font-medium">{stage.label}</p>
-              <p className="mt-0.5 text-[11px] uppercase tracking-[0.15em] text-emerald-300/80">
+              <p className="mt-0.5 text-[11px] uppercase tracking-[0.15em] text-ice-700/80">
                 {stage.value}
               </p>
             </div>

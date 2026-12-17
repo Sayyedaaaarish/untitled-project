@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bug, Check, Lightbulb, Loader2 } from "lucide-react";
+import { Bug, Check, Lightbulb } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { postJson } from "@/lib/client-api";
+import { notifySuccess } from "@/components/motion/notify";
+import { AiLoader } from "@/components/motion/ai-loader";
 
 type Kind = "feedback" | "bug";
 
@@ -44,6 +46,10 @@ export function FeedbackForm() {
     setSent(true);
     setTitle("");
     setMessage("");
+    notifySuccess(
+      kind === "bug" ? "Bug report sent" : "Thanks for the feedback",
+      "The beta team reads every report.",
+    );
   }
 
   if (sent) {
@@ -51,7 +57,9 @@ export function FeedbackForm() {
       <Card className="surface">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-xl">
-            <Check className="h-5 w-5 text-emerald-300" aria-hidden />
+            <span className="success-mark grid h-6 w-6 place-items-center rounded-full bg-ice/15 ring-1 ring-ice/40">
+              <Check className="h-3.5 w-3.5 text-ice-800" aria-hidden />
+            </span>
             Thanks — report received
           </CardTitle>
           <CardDescription>
@@ -86,8 +94,8 @@ export function FeedbackForm() {
               aria-pressed={kind === "feedback"}
               className={`flex min-h-[44px] items-center justify-center gap-2 rounded-lg border px-3 text-sm transition-colors ${
                 kind === "feedback"
-                  ? "border-emerald/50 bg-emerald/10 text-emerald-200"
-                  : "border-border text-muted-foreground hover:bg-white/5"
+                  ? "border-ice/50 bg-ice/10 text-ice-800"
+                  : "border-border text-muted-foreground hover:bg-accent"
               }`}
             >
               <Lightbulb className="h-4 w-4" aria-hidden />
@@ -100,7 +108,7 @@ export function FeedbackForm() {
               className={`flex min-h-[44px] items-center justify-center gap-2 rounded-lg border px-3 text-sm transition-colors ${
                 kind === "bug"
                   ? "border-destructive/50 bg-destructive/10 text-destructive"
-                  : "border-border text-muted-foreground hover:bg-white/5"
+                  : "border-border text-muted-foreground hover:bg-accent"
               }`}
             >
               <Bug className="h-4 w-4" aria-hidden />
@@ -173,10 +181,7 @@ export function FeedbackForm() {
 
           <Button type="submit" className="w-full rounded-lg" disabled={pending}>
             {pending ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-                Sending…
-              </>
+              <AiLoader label="Sending…" size="sm" />
             ) : kind === "bug" ? (
               "Report bug"
             ) : (

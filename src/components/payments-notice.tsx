@@ -7,7 +7,7 @@ import { livePaymentsEnabled, simulatedCheckoutEnabled } from "@/lib/payments";
 export function PaymentsNotice() {
   if (livePaymentsEnabled()) {
     return (
-      <p className="rounded-lg border border-emerald/30 bg-emerald/10 px-3 py-2 text-sm text-emerald-200">
+      <p className="rounded-lg border border-ice/30 bg-ice/10 px-3 py-2 text-sm text-ice-800">
         <ShieldCheck className="mr-2 inline h-4 w-4 align-text-bottom" aria-hidden />
         Payments are live. Checkout opens a secure Razorpay window and your plan activates as
         soon as the payment is confirmed.

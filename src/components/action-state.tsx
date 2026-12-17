@@ -1,7 +1,8 @@
 "use client";
 
-import { AlertCircle, Check, Loader2, RefreshCw } from "lucide-react";
+import { AlertCircle, Check, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AiLoader } from "@/components/motion/ai-loader";
 
 type Props = {
   pending: boolean;
@@ -46,8 +47,13 @@ export function ActionState({
       ) : null}
 
       {success ? (
-        <p className="flex items-center gap-2 rounded-lg border border-emerald/30 bg-emerald/10 px-3 py-2 text-sm text-emerald-200">
-          <Check className="h-4 w-4" aria-hidden />
+        <p
+          role="status"
+          className="success-bar flex items-center gap-2 rounded-lg border border-ice/30 bg-ice/10 px-3 py-2 text-sm text-ice-800"
+        >
+          <span className="success-mark grid h-5 w-5 shrink-0 place-items-center rounded-full bg-ice/15 ring-1 ring-ice/40">
+            <Check className="h-3 w-3" aria-hidden />
+          </span>
           {success}
         </p>
       ) : null}
@@ -55,14 +61,7 @@ export function ActionState({
       {children}
 
       <Button type="submit" disabled={pending || disabled} className="w-full rounded-lg">
-        {pending ? (
-          <>
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-            {busyLabel}
-          </>
-        ) : (
-          submitLabel
-        )}
+        {pending ? <AiLoader label={busyLabel} size="sm" /> : submitLabel}
       </Button>
     </div>
   );

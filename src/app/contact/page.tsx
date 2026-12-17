@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function ContactPage() {
   return (
-    <div className="min-h-screen">
+    <div className="page-enter min-h-screen">
       <SiteHeader />
       <main className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
         <div className="space-y-3">

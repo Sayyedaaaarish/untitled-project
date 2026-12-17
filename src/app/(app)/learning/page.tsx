@@ -7,16 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function LearningPage() {
-  return (
-    <div className="space-y-8">
-      <div className="space-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight">Business Learning Center</h1>
-        <p className="text-sm text-muted-foreground">
-          Short, practical lessons you can act on the same day. Read them in order or take
-          the one you need now.
-        </p>
-      </div>
-      <LearningCenter />
-    </div>
-  );
+  return <LearningCenter />;
 }

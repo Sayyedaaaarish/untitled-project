@@ -53,7 +53,7 @@ export function SignInForm() {
       <Card className="surface">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-xl">
-            <MailCheck className="h-5 w-5 text-emerald-300" aria-hidden />
+            <MailCheck className="h-5 w-5 text-ice-700" aria-hidden />
             Verify your email first
           </CardTitle>
           <CardDescription>

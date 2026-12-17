@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:supervised": "bash scripts/dev-supervisor.sh run",
     "build": "NODE_OPTIONS=--max-old-space-size=3000 next build",
     "start": "next start",
     "typecheck": "NODE_OPTIONS=--max-old-space-size=1024 tsc --noEmit",
@@ -15,7 +16,9 @@
     "db:restore": "bun scripts/restore.ts",
     "db:backup-drill": "bun scripts/backup-drill.ts",
     "test:beta": "bun scripts/beta-check.ts",
+    "test:onboarding": "bun scripts/onboarding-check.ts",
     "test:dashboard": "bun scripts/dashboard-check.ts",
+    "test:full": "bun scripts/full-check.ts",
     "email:check": "bun scripts/email-check.ts"
   },
   "dependencies": {

@@ -38,7 +38,7 @@ export default async function VerifyEmailPage({
           className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-sm ${
             error
               ? "border-destructive/40 bg-destructive/10 text-destructive"
-              : "border-emerald/30 bg-emerald/10 text-emerald-200"
+              : "border-ice/30 bg-ice/10 text-ice-800"
           }`}
         >
           {error ? (

@@ -1,12 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Brain, Send, User } from "lucide-react";
+import { Brain, Send, User, Plus } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { getJson, postJson } from "@/lib/client-api";
+import { ToolWorkspace } from "@/components/workspace/tool-workspace";
+import { ProgressPanel } from "@/components/workspace/progress-panel";
+import { CopyButton } from "@/components/workspace/copy-button";
+import { AiLoader } from "@/components/motion/ai-loader";
+import { getJson } from "@/lib/client-api";
+import { useAiTask } from "@/lib/use-ai-task";
 import { useSession } from "@/lib/auth-client";
 
 type Message = { role: "user" | "assistant"; content: string };
@@ -22,11 +27,10 @@ export function BusinessAssistant() {
   const { data: session } = useSession();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [threadId, setThreadId] = useState<string | undefined>(undefined);
   const [threads, setThreads] = useState<{ id: string; title: string }[]>([]);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const task = useAiTask<{ answer: string; threadId?: string }>();
 
   const loadThreads = useCallback(async () => {
     const { data } = await getJson<{ threads: { id: string; title: string }[] }>(
@@ -46,28 +50,45 @@ export function BusinessAssistant() {
 
   async function send(text: string) {
     const question = text.trim();
-    if (!question || pending) return;
-    setError(null);
-    setPending(true);
+    if (!question || task.running) return;
     const history = [...messages];
     setMessages([...history, { role: "user", content: question }]);
-    const { data, error: apiError } = await postJson<{ answer: string; threadId?: string }>(
-      "/api/ai/assistant",
-      { message: question, threadId, history },
-    );
-    setPending(false);
-    if (apiError) {
-      setError(apiError);
+
+    const data = await task.run("/api/ai/assistant", {
+      message: question,
+      threadId,
+      history,
+    });
+
+    if (!data) {
       setMessages(history);
       return;
     }
-    if (data?.threadId) setThreadId(data.threadId);
+    if (data.threadId) setThreadId(data.threadId);
     if (session?.user) loadThreads();
-    setMessages([...history, { role: "user", content: question }, { role: "assistant", content: data?.answer ?? "" }]);
+    setMessages([
+      ...history,
+      { role: "user", content: question },
+      { role: "assistant", content: data.answer ?? "" },
+    ]);
   }
 
   return (
-    <div className="space-y-4">
+    <ToolWorkspace
+      tool="assistant"
+      title="AI Business Assistant"
+      description="Ask anything about pricing, launch, marketing or money. Every answer stays in this thread so you can come back to it later."
+      status={
+        task.running
+          ? "running"
+          : task.error
+            ? "error"
+            : messages.length
+              ? "done"
+              : "idle"
+      }
+      elapsed={task.elapsed}
+    >
       {threads.length ? (
         <div className="flex flex-wrap gap-2">
           {threads.map((thread) => (
@@ -85,9 +106,9 @@ export function BusinessAssistant() {
                 }));
                 setMessages(loaded);
               }}
-              className={`rounded-lg border px-3 py-1.5 text-xs transition-colors ${
+              className={`pressable rounded-lg border px-3 py-1.5 text-xs transition-colors ${
                 threadId === thread.id
-                  ? "border-emerald/40 text-emerald-200"
+                  ? "border-ice/40 text-ice-800"
                   : "border-border text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -100,16 +121,18 @@ export function BusinessAssistant() {
               setThreadId(undefined);
               setMessages([]);
             }}
-            className="rounded-lg border border-border px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
+            className="pressable inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
           >
+            <Plus className="h-3 w-3" aria-hidden />
             New conversation
           </button>
         </div>
       ) : null}
+
       <Card className="surface">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <Brain className="h-4 w-4 text-emerald-300" aria-hidden />
+            <Brain className="h-4 w-4 text-ice-700" aria-hidden />
             Ask about your business
           </CardTitle>
         </CardHeader>
@@ -127,7 +150,7 @@ export function BusinessAssistant() {
                     key={s}
                     type="button"
                     onClick={() => send(s)}
-                    className="rounded-lg border border-border bg-background/50 px-3 py-2.5 text-left text-sm text-muted-foreground transition-colors hover:border-emerald/30 hover:text-foreground"
+                    className="pressable group rounded-lg border border-border bg-background/50 px-3 py-2.5 text-left text-sm text-muted-foreground transition-colors hover:border-ice/30 hover:text-foreground"
                   >
                     {s}
                   </button>
@@ -137,13 +160,13 @@ export function BusinessAssistant() {
           ) : (
             <div className="space-y-4">
               {messages.map((message, i) => (
-                <div key={i} className="flex gap-3">
+                <div key={i} className="ws-message flex gap-3">
                   <Avatar className="h-8 w-8 shrink-0">
                     <AvatarFallback
                       className={
                         message.role === "user"
                           ? "bg-silver/15 text-silver"
-                          : "bg-emerald/20 text-emerald-200"
+                          : "bg-ice/20 text-ice-800"
                       }
                     >
                       {message.role === "user" ? (
@@ -160,26 +183,30 @@ export function BusinessAssistant() {
                     <div className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">
                       {message.content}
                     </div>
+                    {message.role === "assistant" ? (
+                      <div className="mt-2">
+                        <CopyButton value={message.content} label="Copy answer" size="xs" />
+                      </div>
+                    ) : null}
                   </div>
                 </div>
               ))}
-              {pending ? (
-                <div className="flex gap-3">
-                  <Avatar className="h-8 w-8 shrink-0">
-                    <AvatarFallback className="bg-emerald/20 text-emerald-200">
-                      <Brain className="h-4 w-4" aria-hidden />
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="shimmer h-5 w-40 rounded-md" aria-label="Assistant is thinking" />
-                </div>
-              ) : null}
               <div ref={bottomRef} />
             </div>
           )}
 
-          {error ? (
+          {task.running ? (
+            <ProgressPanel
+              stages={task.stages}
+              running
+              elapsed={task.elapsed}
+              className="mt-4"
+            />
+          ) : null}
+
+          {task.error ? (
             <p role="alert" className="text-sm text-destructive">
-              {error}
+              {task.error}
             </p>
           ) : null}
 
@@ -205,13 +232,22 @@ export function BusinessAssistant() {
                 }
               }}
             />
-            <Button type="submit" size="icon" className="h-11 w-11 shrink-0" disabled={pending}>
-              <Send className="h-4 w-4" aria-hidden />
+            <Button
+              type="submit"
+              size="icon"
+              className="pressable h-11 w-11 shrink-0"
+              disabled={task.running}
+            >
+              {task.running ? (
+                <AiLoader label="" size="sm" />
+              ) : (
+                <Send className="h-4 w-4" aria-hidden />
+              )}
               <span className="sr-only">Send</span>
             </Button>
           </form>
         </CardContent>
       </Card>
-    </div>
+    </ToolWorkspace>
   );
 }

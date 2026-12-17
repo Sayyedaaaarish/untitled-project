@@ -44,7 +44,7 @@ export function UsageMeter() {
         {near ? (
           <p className="mt-3 text-xs text-muted-foreground">
             You are close to your monthly limit.{" "}
-            <Link href="/plan" className="text-emerald-200 underline underline-offset-4">
+            <Link href="/plan" className="text-ice-800 underline underline-offset-4">
               Pro
             </Link>{" "}
             is coming soon and will raise this limit.

@@ -82,7 +82,7 @@ export function SimulatedCheckout({ products }: { products: SimulatedProduct[] }
             </p>
             <p>{receipt.message}</p>
             <p className="flex items-center gap-2 text-xs">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-300" aria-hidden />
+              <ShieldCheck className="h-3.5 w-3.5 text-ice-700" aria-hidden />
               The Free plan stays active. A simulated payment never upgrades a subscription.
             </p>
           </CardContent>
@@ -98,7 +98,7 @@ export function SimulatedCheckout({ products }: { products: SimulatedProduct[] }
             {products.map((p) => (
               <label
                 key={p.id}
-                className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-card/40 p-3 has-[:checked]:border-emerald/40 has-[:checked]:bg-emerald/5"
+                className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-card/40 p-3 has-[:checked]:border-ice/40 has-[:checked]:bg-ice/5"
               >
                 <input
                   type="radio"
@@ -106,7 +106,7 @@ export function SimulatedCheckout({ products }: { products: SimulatedProduct[] }
                   value={p.id}
                   checked={selected === p.id}
                   onChange={() => setSelected(p.id)}
-                  className="mt-1 accent-emerald-400"
+                  className="mt-1 accent-ice-500"
                 />
                 <span className="flex-1">
                   <span className="flex items-center justify-between gap-2">

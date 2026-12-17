@@ -33,6 +33,8 @@ import { useSession } from "@/lib/auth-client";
 import { UsageMeter } from "@/components/usage-meter";
 import { Reveal } from "@/components/reveal";
 import { CountUp } from "@/components/dashboard/count-up";
+import { Skeleton, SkeletonScreen } from "@/components/motion/ai-loader";
+import { ToolWorkspace } from "@/components/workspace/tool-workspace";
 import { ProgressBar, ProgressRing } from "@/components/dashboard/progress";
 import { CashFlowChart, MonthlyPerformanceChart } from "@/components/dashboard/finance-charts";
 import {
@@ -59,10 +61,10 @@ function monthLabel(month: string) {
 
 function MiniSparkline({
   points,
-  tone = "emerald",
+  tone = "ice",
 }: {
   points: number[];
-  tone?: "emerald" | "silver";
+  tone?: "ice" | "silver";
 }) {
   if (points.length < 2) return null;
   const max = Math.max(1, ...points);
@@ -70,12 +72,12 @@ function MiniSparkline({
   const path = points
     .map((p, i) => `${i === 0 ? "M" : "L"}${i * step},${34 - (p / max) * 30}`)
     .join(" ");
-  const stroke = tone === "emerald" ? "#34d399" : "#cbd5e1";
+  const stroke = tone === "ice" ? "#3d93e8" : "#98a2b3";
   return (
     <svg viewBox="0 0 100 36" preserveAspectRatio="none" className="h-9 w-full" aria-hidden>
       <path
         d={`${path} L100,36 L0,36 Z`}
-        fill={tone === "emerald" ? "rgba(52,211,153,0.14)" : "rgba(203,213,225,0.10)"}
+        fill={tone === "ice" ? "rgba(61,147,232,0.14)" : "rgba(152,162,179,0.12)"}
       />
       <path d={path} fill="none" stroke={stroke} strokeWidth={1.6} strokeLinecap="round" />
     </svg>
@@ -303,13 +305,7 @@ export function WealthDashboard() {
   }, [targets, finance]);
 
   if (sessionPending) {
-    return (
-      <div className="space-y-4">
-        <div className="shimmer h-9 w-64 rounded-lg" />
-        <div className="shimmer h-32 w-full rounded-xl" />
-        <div className="shimmer h-64 w-full rounded-xl" />
-      </div>
-    );
+    return <SkeletonScreen cards={4} />;
   }
 
   if (!session?.user) {
@@ -333,17 +329,7 @@ export function WealthDashboard() {
   }
 
   if (loading) {
-    return (
-      <div className="space-y-4">
-        <div className="shimmer h-9 w-64 rounded-lg" />
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="shimmer h-28 rounded-xl" />
-          ))}
-        </div>
-        <div className="shimmer h-72 w-full rounded-xl" />
-      </div>
-    );
+    return <SkeletonScreen cards={4} />;
   }
 
   if (error && !finance) {
@@ -368,44 +354,12 @@ export function WealthDashboard() {
   const hasRecords = (insights?.totals.count ?? 0) > 0;
 
   return (
-    <div className="space-y-6">
-      <Reveal className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald/30 bg-emerald/10 text-emerald-200">
-              <BrainCircuit className="h-4.5 w-4.5" aria-hidden />
-            </span>
-            <div>
-              <h1 className="text-2xl font-semibold tracking-tight glow-heading">
-                Business Command Center
-              </h1>
-              <p className="text-sm text-muted-foreground">
-                Every figure below comes from entries you recorded. Actuals and projections are
-                never mixed.
-              </p>
-            </div>
-          </div>
-          <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald shadow-[0_0_8px_oklch(0.72_0.17_163/0.9)]" aria-hidden />
-              Live · {insights?.totals.count ?? 0} entries
-            </span>
-            <span>
-              {insights?.totals.monthsActive ?? 0} month
-              {(insights?.totals.monthsActive ?? 0) === 1 ? "" : "s"} on record
-            </span>
-            {insights?.totals.lastEntryOn ? (
-              <span>
-                Last entry{" "}
-                {new Date(insights.totals.lastEntryOn).toLocaleDateString("en-IN", {
-                  day: "numeric",
-                  month: "short",
-                })}
-              </span>
-            ) : null}
-          </p>
-        </div>
-
+    <ToolWorkspace
+      tool="dashboard"
+      title="Business Command Center"
+      description="Every figure below comes from entries you recorded. Actuals and projections are never mixed."
+      status={error ? "error" : "done"}
+      actions={
         <div className="flex items-center gap-2">
           <Input
             type="month"
@@ -499,13 +453,34 @@ export function WealthDashboard() {
             </DialogContent>
           </Dialog>
         </div>
-      </Reveal>
+      }
+    >
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-1.5 w-1.5 rounded-full bg-ice shadow-[0_0_8px_oklch(0.72_0.17_163/0.9)]" aria-hidden />
+          Live · {insights?.totals.count ?? 0} entries
+        </span>
+        <span>
+          {insights?.totals.monthsActive ?? 0} month
+          {(insights?.totals.monthsActive ?? 0) === 1 ? "" : "s"} on record
+        </span>
+        {insights?.totals.lastEntryOn ? (
+          <span>
+            Last entry{" "}
+            {new Date(insights.totals.lastEntryOn).toLocaleDateString("en-IN", {
+              day: "numeric",
+              month: "short",
+            })}
+          </span>
+        ) : null}
+      </p>
 
-      {error ? (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      ) : null}
+      <div className="space-y-6">
+        {error ? (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        ) : null}
 
       <UsageMeter />
 
@@ -594,7 +569,7 @@ export function WealthDashboard() {
               <div className="flex items-center gap-4">
                 <ProgressRing
                   value={revenueProgress ?? 0}
-                  tone={revenueProgress !== null && revenueProgress >= 100 ? "emerald" : "silver"}
+                  tone={revenueProgress !== null && revenueProgress >= 100 ? "ice" : "silver"}
                 >
                   <span className="text-sm font-semibold tabular-nums">
                     {revenueProgress === null ? "—" : `${Math.round(revenueProgress)}%`}
@@ -636,7 +611,7 @@ export function WealthDashboard() {
                 </div>
                 <ProgressBar
                   value={profitProgress ?? 0}
-                  tone={profitProgress !== null && profitProgress >= 100 ? "emerald" : "silver"}
+                  tone={profitProgress !== null && profitProgress >= 100 ? "ice" : "silver"}
                   label="Profit target progress"
                 />
               </div>
@@ -672,7 +647,7 @@ export function WealthDashboard() {
                   {savingTarget ? "Saving…" : "Save target"}
                 </Button>
                 {targetSaved ? (
-                  <p className="text-xs text-emerald-200">{targetSaved}</p>
+                  <p className="text-xs text-ice-800">{targetSaved}</p>
                 ) : null}
               </form>
             </CardContent>
@@ -700,7 +675,7 @@ export function WealthDashboard() {
                   aiError={aiError}
                 />
               ) : (
-                <div className="shimmer h-32 rounded-xl" />
+                <Skeleton className="h-32" rounded="rounded-xl" />
               )}
             </CardContent>
           </Card>
@@ -859,7 +834,7 @@ export function WealthDashboard() {
                           variant="outline"
                           className={
                             p.type === "revenue"
-                              ? "border-emerald/40 text-emerald-200"
+                              ? "border-ice/40 text-ice-800"
                               : "border-silver/30 text-silver"
                           }
                         >
@@ -926,7 +901,7 @@ export function WealthDashboard() {
                         variant="outline"
                         className={
                           t.type === "revenue"
-                            ? "border-emerald/40 text-emerald-200"
+                            ? "border-ice/40 text-ice-800"
                             : "border-silver/30 text-silver"
                         }
                       >
@@ -934,7 +909,7 @@ export function WealthDashboard() {
                       </Badge>
                       <span
                         className={`tabular-nums text-sm ${
-                          t.type === "revenue" ? "text-emerald-200" : "text-foreground"
+                          t.type === "revenue" ? "text-ice-800" : "text-foreground"
                         }`}
                       >
                         {t.type === "revenue" ? "+" : "−"}
@@ -948,7 +923,8 @@ export function WealthDashboard() {
           </CardContent>
         </Card>
       </Reveal>
-    </div>
+      </div>
+    </ToolWorkspace>
   );
 }
 
@@ -959,7 +935,7 @@ function MetricCard({
   tone,
   hint,
   spark,
-  sparkTone = "emerald",
+  sparkTone = "ice",
   delta,
 }: {
   label: string;
@@ -968,13 +944,13 @@ function MetricCard({
   tone: "positive" | "negative" | "muted";
   hint?: string;
   spark?: number[];
-  sparkTone?: "emerald" | "silver";
+  sparkTone?: "ice" | "silver";
   delta?: { percent: number; label: string } | null;
 }) {
   return (
-    <div className="surface group relative overflow-hidden p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-emerald/30 hover:shadow-[0_22px_50px_-28px_rgba(0,0,0,0.95)]">
+    <div className="surface group relative overflow-hidden p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-ice/30 hover:shadow-[0_22px_50px_-28px_rgba(0,0,0,0.95)]">
       <span
-        className="pointer-events-none absolute -top-16 -right-10 h-32 w-32 rounded-full bg-emerald/12 opacity-0 blur-2xl transition-opacity duration-500 group-hover:opacity-100"
+        className="pointer-events-none absolute -top-16 -right-10 h-32 w-32 rounded-full bg-ice/12 opacity-0 blur-2xl transition-opacity duration-500 group-hover:opacity-100"
         aria-hidden
       />
       <div className="flex items-center justify-between gap-2">
@@ -982,7 +958,7 @@ function MetricCard({
         <Icon
           className={`h-4 w-4 ${
             tone === "positive"
-              ? "text-emerald-300"
+              ? "text-ice-700"
               : tone === "negative"
                 ? "text-silver"
                 : "text-muted-foreground"
@@ -994,13 +970,13 @@ function MetricCard({
         {value === null ? (
           "Not set"
         ) : (
-          <CountUp value={value} format={(v) => formatInr(v)} />
+          <CountUp value={value} format={(v) => formatInr(v)} startOnView />
         )}
       </p>
       {delta ? (
         <p
           className={`mt-1 inline-flex items-center gap-1 text-xs tabular-nums ${
-            delta.percent >= 0 ? "text-emerald-300" : "text-silver"
+            delta.percent >= 0 ? "text-ice-700" : "text-silver"
           }`}
         >
           {delta.percent >= 0 ? "+" : ""}

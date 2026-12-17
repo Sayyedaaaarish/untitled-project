@@ -79,6 +79,7 @@ async function callOpenAi(body: Record<string, unknown>): Promise<string> {
       Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
     },
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(120_000),
   });
   if (!res.ok) {
     const detail = await res.text();
@@ -172,8 +173,15 @@ export async function generateText(options: AiOptions): Promise<string> {
           model: process.env.POLLINATIONS_MODEL ?? DEFAULT_MODEL,
         });
       } catch (error) {
-        lastError = error;
-        const retryable = error instanceof AiProviderError ? error.retryable : false;
+        // A dropped connection or a timeout is worth one more try.
+        lastError =
+          error instanceof AiProviderError
+            ? error
+            : new AiProviderError(
+                "The AI provider took too long to answer. Try again in a moment.",
+                true,
+              );
+        const retryable = lastError.retryable;
         if (!retryable || attempt === MAX_ATTEMPTS - 1) break;
         const wait =
           error instanceof AiProviderError && error.retryAfterSeconds

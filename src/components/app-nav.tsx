@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -48,28 +49,78 @@ export function AppNav({ onNavigate }: { onNavigate?: () => void }) {
       : NAV_ITEMS
     : NAV_ITEMS.filter((item) => !item.requiresAuth);
 
+  const listRef = useRef<HTMLElement | null>(null);
+  const itemRefs = useRef(new Map<string, HTMLAnchorElement>());
+  const [pill, setPill] = useState({ top: 0, height: 0, visible: false });
+
+  const activeHref = items.find((item) =>
+    pathname === item.href || pathname.startsWith(`${item.href}/`),
+  )?.href;
+
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list || !activeHref) {
+      setPill((current) => ({ ...current, visible: false }));
+      return;
+    }
+    const item = itemRefs.current.get(activeHref);
+    if (!item) return;
+
+    const update = () => {
+      const listRect = list.getBoundingClientRect();
+      const itemRect = item.getBoundingClientRect();
+      setPill({
+        top: itemRect.top - listRect.top,
+        height: itemRect.height,
+        visible: true,
+      });
+    };
+
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(list);
+    window.addEventListener("resize", update);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, [activeHref, items]);
+
   return (
-    <nav className="flex flex-col gap-1">
+    <nav ref={listRef} className="relative flex flex-col gap-1">
       {items.map((item) => {
-        const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+        const active = item.href === activeHref;
         const Icon = item.icon;
         return (
           <Link
             key={item.href}
             href={item.href}
+            ref={(node) => {
+              if (node) itemRefs.current.set(item.href, node);
+              else itemRefs.current.delete(item.href);
+            }}
             onClick={onNavigate}
             aria-current={active ? "page" : undefined}
-            className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${
+            className={`group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors duration-300 ${
               active
-                ? "bg-emerald/15 text-emerald-300 ring-1 ring-emerald/25"
-                : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
+                ? "text-ice-700"
+                : "text-muted-foreground hover:bg-accent hover:text-foreground"
             }`}
           >
-            <Icon className="h-4 w-4 shrink-0" aria-hidden />
+            <Icon className="icon-nudge h-4 w-4 shrink-0" aria-hidden />
             <span className="truncate">{item.label}</span>
           </Link>
         );
       })}
+      <span
+        className="nav-pill"
+        aria-hidden
+        style={{
+          transform: `translateY(${pill.top}px)`,
+          height: pill.height,
+          opacity: pill.visible ? 1 : 0,
+        }}
+      />
     </nav>
   );
 }

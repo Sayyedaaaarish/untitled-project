@@ -2,6 +2,7 @@ import { z } from "zod";
 import { eq, and } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { publishedSites } from "@/lib/schema";
+import { hasLandingPage } from "@/lib/landing-page";
 import { fail, ok, parseBody, requireUser } from "@/lib/api";
 
 const schema = z.object({
@@ -26,6 +27,13 @@ export async function POST(request: Request) {
       .where(eq(publishedSites.slug, input.slug));
     if (existing.length && existing[0].userId !== user.id) {
       return ok({ error: "That address is already taken. Try another slug." }, { status: 409 });
+    }
+
+    if (!hasLandingPage(input.content)) {
+      return ok(
+        { error: "Generate the landing page first — there is nothing to publish yet." },
+        { status: 400 },
+      );
     }
 
     if (existing.length) {

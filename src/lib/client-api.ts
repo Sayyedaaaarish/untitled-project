@@ -43,3 +43,102 @@ export async function getJson<T>(
   }
   return { data: payload as T, status: res.status };
 }
+
+export type AiStreamEvent =
+  | { type: "stage"; id: string; label: string; status: "running" | "done" }
+  | { type: "result"; data: unknown }
+  | { type: "error"; message: string; code?: string };
+
+/**
+ * Posts to an AI endpoint that streams newline-delimited JSON, so the caller
+ * can react to each stage as the server reaches it.
+ *
+ * If the server answers with a normal JSON error instead (validation, plan
+ * limit), that error is returned the same way `postJson` would return it.
+ */
+export async function postAiStream<T>(
+  url: string,
+  body: unknown,
+  onEvent: (event: AiStreamEvent) => void,
+): Promise<{ data?: T; error?: string; code?: string }> {
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    return { error: "Could not reach the server. Check your connection and try again." };
+  }
+
+  const contentType = res.headers.get("content-type") ?? "";
+
+  if (!contentType.includes("application/x-ndjson")) {
+    let payload: unknown = null;
+    try {
+      payload = await res.json();
+    } catch {
+      payload = null;
+    }
+    if (!res.ok) {
+      return {
+        error:
+          (payload as ApiError)?.error ?? "Something went wrong. Please try again.",
+        code: (payload as ApiError)?.code,
+      };
+    }
+    return { data: payload as T };
+  }
+
+  const reader = res.body?.getReader();
+  if (!reader) {
+    return { error: "The connection closed before the result arrived. Please try again." };
+  }
+
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let data: T | undefined;
+  let error: string | undefined;
+  let code: string | undefined;
+
+  const handleLine = (line: string) => {
+    const trimmed = line.trim();
+    if (!trimmed) return;
+    let event: AiStreamEvent;
+    try {
+      event = JSON.parse(trimmed) as AiStreamEvent;
+    } catch {
+      return;
+    }
+    onEvent(event);
+    if (event.type === "result") data = event.data as T;
+    if (event.type === "error") {
+      error = event.message;
+      code = event.code;
+    }
+  };
+
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop() ?? "";
+      for (const line of lines) handleLine(line);
+    }
+    buffer += decoder.decode();
+    if (buffer) handleLine(buffer);
+  } catch {
+    return {
+      error: "The connection dropped while the AI was working. Please try again.",
+    };
+  }
+
+  if (error) return { error, code };
+  if (data === undefined) {
+    return { error: "The AI did not return a result. Please try again." };
+  }
+  return { data };
+}

@@ -1,13 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Loader2 } from "lucide-react";
+import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { postJson } from "@/lib/client-api";
+import { notifySuccess } from "@/components/motion/notify";
+import { AiLoader } from "@/components/motion/ai-loader";
 
 export function ContactForm() {
   const [name, setName] = useState("");
@@ -34,6 +36,7 @@ export function ContactForm() {
       return;
     }
     setSent(true);
+    notifySuccess("Message sent", "We reply to the address you gave us.");
   }
 
   if (sent) {
@@ -41,7 +44,9 @@ export function ContactForm() {
       <Card className="surface">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-xl">
-            <Check className="h-5 w-5 text-emerald-300" aria-hidden />
+            <span className="success-mark grid h-6 w-6 place-items-center rounded-full bg-ice/15 ring-1 ring-ice/40">
+              <Check className="h-3.5 w-3.5 text-ice-800" aria-hidden />
+            </span>
             Message sent
           </CardTitle>
           <CardDescription>
@@ -122,10 +127,7 @@ export function ContactForm() {
 
           <Button type="submit" className="w-full rounded-lg" disabled={pending}>
             {pending ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-                Sending…
-              </>
+              <AiLoader label="Sending…" size="sm" />
             ) : (
               "Send message"
             )}

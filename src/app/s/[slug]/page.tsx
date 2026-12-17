@@ -1,15 +1,15 @@
 import { notFound } from "next/navigation";
 import { getPublishedSite } from "@/lib/sites";
-import type { LandingPage } from "@/lib/ai-prompts";
+import { normalizeLandingPage } from "@/lib/landing-page";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const site = await getPublishedSite(slug);
   if (!site) return { title: "Not found — WEALTHOS" };
-  const page = (site.content as { page?: LandingPage }).page;
+  const page = normalizeLandingPage(site.content);
   return {
-    title: page?.pageTitle ?? site.title,
-    description: page?.metaDescription ?? site.title,
+    title: page.pageTitle || site.title,
+    description: page.metaDescription || site.title,
   };
 }
 
@@ -21,8 +21,7 @@ export default async function PublishedSitePage({
   const { slug } = await params;
   const site = await getPublishedSite(slug);
   if (!site) notFound();
-  const page = (site.content as { page?: LandingPage }).page;
-  if (!page) notFound();
+  const page = normalizeLandingPage(site.content);
 
   return (
     <div className="min-h-screen">
@@ -35,10 +34,14 @@ export default async function PublishedSitePage({
             {page.hero.subheadline}
           </p>
           <div className="mt-8 flex flex-col items-center gap-4">
-            <span className="rounded-xl bg-emerald px-6 py-3 text-sm font-medium text-emerald-950">
-              {page.hero.cta}
-            </span>
-            <p className="text-xs text-muted-foreground">{page.hero.socialProofNote}</p>
+            {page.hero.cta ? (
+              <span className="rounded-xl bg-ice px-6 py-3 text-sm font-medium text-ice-950">
+                {page.hero.cta}
+              </span>
+            ) : null}
+            {page.hero.socialProofNote ? (
+              <p className="text-xs text-muted-foreground">{page.hero.socialProofNote}</p>
+            ) : null}
           </div>
         </div>
       </section>
@@ -53,7 +56,7 @@ export default async function PublishedSitePage({
                 <ul className="mt-4 space-y-2 text-muted-foreground">
                   {section.bullets.map((b) => (
                     <li key={b} className="flex gap-2">
-                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald" />
+                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-ice" />
                       {b}
                     </li>
                   ))}

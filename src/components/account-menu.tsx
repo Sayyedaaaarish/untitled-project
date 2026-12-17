@@ -23,7 +23,7 @@ export function AccountMenu() {
   const [error, setError] = useState<string | null>(null);
 
   if (isPending) {
-    return <div className="h-9 w-24 animate-pulse rounded-md bg-white/5" aria-hidden />;
+    return <div className="h-9 w-24 animate-pulse rounded-md bg-ice-50" aria-hidden />;
   }
 
   if (!session?.user) {
@@ -41,14 +41,14 @@ export function AccountMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
-          className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm transition-colors hover:bg-white/5"
+          className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm transition-colors hover:bg-accent"
           aria-label="Account menu"
         >
           <Avatar className="h-7 w-7">
             {session.user.image ? (
               <AvatarImage src={session.user.image} alt="" />
             ) : null}
-            <AvatarFallback className="bg-emerald/20 text-emerald-200 text-xs">
+            <AvatarFallback className="bg-ice/20 text-ice-800 text-xs">
               {initial}
             </AvatarFallback>
           </Avatar>

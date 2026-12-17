@@ -237,7 +237,7 @@ export function PricingTable({ livePaymentsEnabled }: { livePaymentsEnabled: boo
         </p>
       ) : null}
       {notice ? (
-        <p className="rounded-lg border border-emerald/30 bg-emerald/10 px-3 py-2 text-sm text-emerald-200">
+        <p className="rounded-lg border border-ice/30 bg-ice/10 px-3 py-2 text-sm text-ice-800">
           {notice}
         </p>
       ) : null}
@@ -248,7 +248,9 @@ export function PricingTable({ livePaymentsEnabled }: { livePaymentsEnabled: boo
           return (
             <Card
               key={plan.id}
-              className={plan.recommended ? "surface ring-1 ring-emerald/30" : "surface"}
+              className={`surface card-glow transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_28px_60px_-40px_rgba(0,0,0,0.95)] ${
+                plan.recommended ? "ring-1 ring-ice/30" : ""
+              }`}
             >
               <CardHeader>
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -258,7 +260,7 @@ export function PricingTable({ livePaymentsEnabled }: { livePaymentsEnabled: boo
                       Coming Soon
                     </Badge>
                   ) : plan.recommended ? (
-                    <Badge className="bg-emerald/15 text-emerald-200 ring-1 ring-emerald/30">
+                    <Badge className="bg-ice/15 text-ice-800 ring-1 ring-ice/30">
                       Recommended
                     </Badge>
                   ) : null}
@@ -276,7 +278,7 @@ export function PricingTable({ livePaymentsEnabled }: { livePaymentsEnabled: boo
                       key={feature}
                       className="flex items-start gap-2 text-sm text-muted-foreground"
                     >
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" aria-hidden />
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-ice-700" aria-hidden />
                       {feature}
                     </li>
                   ))}
@@ -317,7 +319,7 @@ export function PricingTable({ livePaymentsEnabled }: { livePaymentsEnabled: boo
       </div>
 
       <p className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
-        <Sparkles className="h-3.5 w-3.5 text-emerald-300" aria-hidden />
+        <Sparkles className="h-3.5 w-3.5 text-ice-700" aria-hidden />
         {livePaymentsEnabled
           ? "Payments are processed in India in INR. Cancel any time before the next renewal."
           : "Everyone starts on Free. Paid plans open up once Razorpay goes live."}

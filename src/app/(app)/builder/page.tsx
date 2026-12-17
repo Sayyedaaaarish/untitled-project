@@ -9,17 +9,8 @@ export const metadata: Metadata = {
 
 export default function BuilderPage() {
   return (
-    <div className="space-y-8">
-      <div className="space-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight">AI Business Builder</h1>
-        <p className="text-sm text-muted-foreground">
-          One idea in, a full operating plan out — brand, pricing tiers and a launch roadmap
-          you can follow week by week.
-        </p>
-      </div>
-      <Suspense fallback={null}>
-        <BusinessBuilder />
-      </Suspense>
-    </div>
+    <Suspense fallback={null}>
+      <BusinessBuilder />
+    </Suspense>
   );
 }

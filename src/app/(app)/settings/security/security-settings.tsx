@@ -47,7 +47,7 @@ export function SecuritySettings() {
     <Card className="surface">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
-          <ShieldCheck className="h-4 w-4 text-emerald-300" aria-hidden />
+          <ShieldCheck className="h-4 w-4 text-ice-700" aria-hidden />
           Change password
         </CardTitle>
       </CardHeader>
@@ -91,7 +91,7 @@ export function SecuritySettings() {
           {message ? (
             <p
               role="status"
-              className={`text-sm ${message.kind === "error" ? "text-destructive" : "text-emerald-200"}`}
+              className={`text-sm ${message.kind === "error" ? "text-destructive" : "text-ice-800"}`}
             >
               {message.text}
             </p>

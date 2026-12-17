@@ -210,8 +210,12 @@ export const usageCounters = pgTable(
 );
 
 /**
- * Beta onboarding answers. One row per user, created when they finish the
- * welcome steps.
+ * Beta onboarding answers. One row per user.
+ *
+ * A row exists as soon as a new account starts onboarding — even if the
+ * person skipped the flow — so the welcome flow is only ever shown once.
+ * `skippedAt` marks a run that was dismissed, `tourCompletedAt` marks a run
+ * that reached the walkthrough.
  */
 export const onboardingProfiles = pgTable(
   "onboarding_profiles",
@@ -219,11 +223,15 @@ export const onboardingProfiles = pgTable(
     userId: text("user_id")
       .primaryKey()
       .references(() => user.id, { onDelete: "cascade" }),
-    goal: text("goal").notNull(), // earn | launch | grow | organise
-    stage: text("stage").notNull(), // idea | early | revenue | scaling
-    focus: text("focus").notNull(), // ideas | products | websites | marketing | money
+    goal: text("goal"), // earn | launch | grow | organise
+    stage: text("stage"), // idea | early | revenue | scaling (optional)
+    focus: text("focus"), // ideas | products | websites | marketing | money
     monthlyGoal: bigint("monthly_goal", { mode: "number" }).notNull().default(0), // paise
+    founderName: text("founder_name"), // what the venture is called
+    founderFocus: text("founder_focus"), // what the founder is good at
     completedAt: timestamp("completed_at", { withTimezone: true }).notNull().defaultNow(),
+    skippedAt: timestamp("skipped_at", { withTimezone: true }),
+    tourCompletedAt: timestamp("tour_completed_at", { withTimezone: true }),
   },
   (t) => [index("onboarding_profiles_completed_idx").on(t.completedAt)],
 );

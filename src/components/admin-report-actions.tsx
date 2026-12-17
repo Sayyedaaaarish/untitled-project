@@ -97,7 +97,7 @@ export function AdminReportActions({
           {error}
         </p>
       ) : null}
-      {message ? <p className="text-sm text-emerald-200">{message}</p> : null}
+      {message ? <p className="text-sm text-ice-800">{message}</p> : null}
     </div>
   );
 }

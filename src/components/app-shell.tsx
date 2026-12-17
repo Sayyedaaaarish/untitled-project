@@ -30,8 +30,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <aside className="hidden border-r border-border/70 bg-sidebar/60 lg:flex lg:flex-col">
         <div className="flex h-16 items-center gap-2.5 border-b border-border/70 px-5">
           <Link href="/" className="flex items-center gap-2.5">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-emerald/15 ring-1 ring-emerald/30">
-              <Sparkles className="h-4 w-4 text-emerald-300" aria-hidden />
+            <span className="grid h-8 w-8 place-items-center rounded-lg bg-ice/15 ring-1 ring-ice/30">
+              <Sparkles className="h-4 w-4 text-ice-700" aria-hidden />
             </span>
             <span className="text-sm font-semibold tracking-[0.2em]">WEALTHOS</span>
           </Link>
@@ -42,7 +42,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="border-t border-border/70 p-3">
           <div className="rounded-lg border border-border bg-card/60 p-3">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Sparkle className="h-3.5 w-3.5 text-emerald-300" aria-hidden />
+              <Sparkle className="h-3.5 w-3.5 text-ice-700" aria-hidden />
               <span>
                 {isPending ? "Loading" : plan === "pro" ? "Pro plan" : plan === "free" ? "Free plan" : "Guest"}
               </span>
@@ -63,8 +63,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex min-h-screen flex-col">
         <header className="sticky top-0 z-40 flex h-16 items-center gap-4 border-b border-border/70 bg-background/80 px-4 backdrop-blur-xl sm:px-6 lg:justify-end">
           <Link href="/" className="flex items-center gap-2.5 lg:hidden">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-emerald/15 ring-1 ring-emerald/30">
-              <Sparkles className="h-4 w-4 text-emerald-300" aria-hidden />
+            <span className="grid h-8 w-8 place-items-center rounded-lg bg-ice/15 ring-1 ring-ice/30">
+              <Sparkles className="h-4 w-4 text-ice-700" aria-hidden />
             </span>
             <span className="text-sm font-semibold tracking-[0.2em]">WEALTHOS</span>
           </Link>
@@ -72,7 +72,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <AccountMenu />
           </div>
         </header>
-        <main key={pathname} className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
+        <main
+          key={pathname}
+          className="page-enter mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10"
+        >
           {children}
         </main>
       </div>

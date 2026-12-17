@@ -85,14 +85,14 @@ export function HeroParticles() {
           particle.y,
           particle.r * 6,
         );
-        glow.addColorStop(0, `rgba(52, 211, 153, ${pulse})`);
-        glow.addColorStop(1, "rgba(52, 211, 153, 0)");
+        glow.addColorStop(0, `rgba(128, 191, 255, ${pulse})`);
+        glow.addColorStop(1, "rgba(128, 191, 255, 0)");
         context.fillStyle = glow;
         context.beginPath();
         context.arc(particle.x, particle.y, particle.r * 6, 0, Math.PI * 2);
         context.fill();
 
-        context.fillStyle = `rgba(226, 232, 240, ${pulse * 0.9})`;
+        context.fillStyle = `rgba(120, 156, 205, ${pulse * 0.75})`;
         context.beginPath();
         context.arc(particle.x, particle.y, particle.r * 0.55, 0, Math.PI * 2);
         context.fill();

@@ -1,10 +1,11 @@
 import { z } from "zod";
 import { and, eq } from "drizzle-orm";
 import { generateText } from "@/lib/ai";
+import { aiStreamResponse } from "@/lib/ai-stream";
 import { db } from "@/lib/db";
 import { assistantMessages, assistantThreads } from "@/lib/schema";
 import { getSessionUser } from "@/lib/session";
-import { allowAi, fail, ok, parseBody } from "@/lib/api";
+import { allowAi, fail, parseBody } from "@/lib/api";
 
 const schema = z.object({
   threadId: z.string().optional(),
@@ -25,35 +26,42 @@ export async function POST(request: Request) {
     await allowAi("assistant");
     const user = await getSessionUser();
 
-    let history: { role: "user" | "assistant"; content: string }[] = input.history;
+    return aiStreamResponse(async (writer) => {
+      writer.stage("context", "Reading your conversation", "running");
+      let history: { role: "user" | "assistant"; content: string }[] = input.history;
 
-    if (user && input.threadId) {
-      const [thread] = await db
-        .select()
-        .from(assistantThreads)
-        .where(eq(assistantThreads.id, input.threadId));
-      if (thread && thread.userId === user.id) {
-        const stored = await db
+      if (user && input.threadId) {
+        const [thread] = await db
           .select()
-          .from(assistantMessages)
-          .where(eq(assistantMessages.threadId, input.threadId))
-          .orderBy(assistantMessages.createdAt);
-        history = stored.map((m) => ({
-          role: m.role as "user" | "assistant",
-          content: m.content,
-        }));
+          .from(assistantThreads)
+          .where(eq(assistantThreads.id, input.threadId));
+        if (thread && thread.userId === user.id) {
+          const stored = await db
+            .select()
+            .from(assistantMessages)
+            .where(eq(assistantMessages.threadId, input.threadId))
+            .orderBy(assistantMessages.createdAt);
+          history = stored.map((m) => ({
+            role: m.role as "user" | "assistant",
+            content: m.content,
+          }));
+        }
       }
-    }
+      writer.stage("context", "Reading your conversation", "done");
 
-    const answer = await generateText({
-      system: SYSTEM,
-      prompt: history.length
-        ? `${history.map((m) => `${m.role === "user" ? "User" : "Assistant"}: ${m.content}`).join("\n\n")}\n\nUser: ${input.message}`
-        : input.message,
-      temperature: 0.6,
-    });
+      writer.stage("answer", "Thinking through your question", "running");
+      const answer = await generateText({
+        system: SYSTEM,
+        prompt: history.length
+          ? `${history.map((m) => `${m.role === "user" ? "User" : "Assistant"}: ${m.content}`).join("\n\n")}\n\nUser: ${input.message}`
+          : input.message,
+        temperature: 0.6,
+      });
+      writer.stage("answer", "Thinking through your question", "done");
 
-    if (user) {
+      if (!user) return { answer };
+
+      writer.stage("save", "Saving this conversation", "running");
       let threadId = input.threadId;
       if (threadId) {
         const [thread] = await db
@@ -90,10 +98,10 @@ export async function POST(request: Request) {
         .update(assistantThreads)
         .set({ updatedAt: new Date() })
         .where(and(eq(assistantThreads.id, threadId), eq(assistantThreads.userId, user.id)));
-      return ok({ answer, threadId });
-    }
+      writer.stage("save", "Saving this conversation", "done");
 
-    return ok({ answer });
+      return { answer, threadId };
+    });
   } catch (error) {
     return fail(error);
   }

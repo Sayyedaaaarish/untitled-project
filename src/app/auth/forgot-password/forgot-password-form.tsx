@@ -75,7 +75,7 @@ export function ForgotPasswordForm({ emailConfigured }: { emailConfigured: boole
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex items-center gap-2 rounded-lg border border-emerald/30 bg-emerald/10 px-3 py-2 text-sm text-emerald-200">
+          <div className="flex items-center gap-2 rounded-lg border border-ice/30 bg-ice/10 px-3 py-2 text-sm text-ice-800">
             <MailCheck className="h-4 w-4" aria-hidden />
             Reset link sent.
           </div>

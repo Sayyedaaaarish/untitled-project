@@ -36,6 +36,13 @@
       "when": 1797077108468,
       "tag": "0004_grandfather_onboarding",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797425404829,
+      "tag": "0005_onboarding_experience",
+      "breakpoints": true
     }
   ]
 }

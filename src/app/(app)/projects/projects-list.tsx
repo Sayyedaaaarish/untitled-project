@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Skeleton } from "@/components/motion/ai-loader";
 import { getJson } from "@/lib/client-api";
 import { useSession } from "@/lib/auth-client";
 
@@ -78,7 +79,7 @@ export function ProjectsList() {
   }, [load, session, sessionPending]);
 
   if (sessionPending) {
-    return <div className="shimmer h-64 w-full rounded-xl" />;
+    return <ProjectsSkeleton />;
   }
 
   if (!session?.user) {
@@ -98,7 +99,7 @@ export function ProjectsList() {
     );
   }
 
-  if (loading) return <div className="shimmer h-64 w-full rounded-xl" />;
+  if (loading) return <ProjectsSkeleton />;
 
   return (
     <div className="space-y-6">
@@ -127,7 +128,7 @@ export function ProjectsList() {
       {!projects.length ? (
         <Card className="surface">
           <CardContent className="space-y-3 pt-6">
-            <FolderOpen className="h-5 w-5 text-emerald-300" aria-hidden />
+            <FolderOpen className="h-5 w-5 text-ice-700" aria-hidden />
             <p className="text-sm font-medium">Nothing saved yet</p>
             <p className="text-sm text-muted-foreground">
               Generate an idea, a plan or a marketing kit and save it to see it here.
@@ -171,7 +172,7 @@ export function ProjectsList() {
                               {KIND_LABELS[project.kind] ?? project.kind}
                             </Badge>
                             {project.favorite ? (
-                              <Star className="h-3.5 w-3.5 fill-emerald text-emerald-300" aria-hidden />
+                              <Star className="h-3.5 w-3.5 fill-ice text-ice-700" aria-hidden />
                             ) : null}
                           </div>
                           {project.summary ? (
@@ -207,7 +208,7 @@ export function ProjectsList() {
       )}
 
       {active ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgb(16_24_40/0.45)] p-4">
           <Card className="surface max-h-[80vh] w-full max-w-2xl overflow-y-auto">
             <CardContent className="space-y-4 pt-6">
               <div className="flex items-start justify-between gap-3">
@@ -230,7 +231,7 @@ export function ProjectsList() {
                 </p>
               ) : null}
               {detailLoading ? (
-                <div className="shimmer h-40 w-full rounded-lg" />
+                <div className="skeleton h-40 w-full rounded-lg" aria-hidden />
               ) : detail?.content ? (
                 <pre className="scrollbar-thin max-h-[50vh] overflow-auto rounded-lg border border-border bg-background/60 p-4 text-xs leading-relaxed text-muted-foreground">
                   {JSON.stringify(detail.content, null, 2)}
@@ -254,6 +255,24 @@ export function ProjectsList() {
           </Card>
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/** Placeholder cards that match the shape of the project grid. */
+function ProjectsSkeleton() {
+  return (
+    <div className="space-y-4" role="status" aria-label="Loading your projects">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {Array.from({ length: 6 }).map((_, index) => (
+          <div key={index} className="space-y-3 rounded-xl border border-border bg-card/70 p-4">
+            <Skeleton className="h-4 w-2/3" rounded="rounded-full" />
+            <Skeleton className="h-3 w-full" rounded="rounded-full" />
+            <Skeleton className="h-3 w-4/5" rounded="rounded-full" />
+            <Skeleton className="h-6 w-24" rounded="rounded-full" />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

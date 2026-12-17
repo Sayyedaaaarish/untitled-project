@@ -308,17 +308,22 @@ export const businessPlanPrompt = {
   },
 };
 
-export type DigitalProduct = {
+export type DigitalProductConcept = {
   productType: string;
   productTitle: string;
   outline: { section: string; detail: string }[];
-  sampleChapter: string;
   coverCopy: { headline: string; subheadline: string; bullets: string[] };
   priceSuggestion: { price: string; rationale: string };
+};
+
+export type DigitalProductContent = {
+  sampleChapter: string;
   launchChecklist: string[];
 };
 
-const digitalProductSchema: JsonSchema = {
+export type DigitalProduct = DigitalProductConcept & DigitalProductContent;
+
+const digitalProductConceptSchema: JsonSchema = {
   type: "object",
   properties: {
     productType: { type: "string" },
@@ -331,7 +336,6 @@ const digitalProductSchema: JsonSchema = {
         required: ["section", "detail"],
       },
     },
-    sampleChapter: { type: "string" },
     coverCopy: {
       type: "object",
       properties: {
@@ -346,44 +350,68 @@ const digitalProductSchema: JsonSchema = {
       properties: { price: { type: "string" }, rationale: { type: "string" } },
       required: ["price", "rationale"],
     },
+  },
+  required: ["productType", "productTitle", "outline", "coverCopy", "priceSuggestion"],
+};
+
+const digitalProductContentSchema: JsonSchema = {
+  type: "object",
+  properties: {
+    sampleChapter: { type: "string" },
     launchChecklist: { type: "array", items: { type: "string" } },
   },
-  required: [
-    "productType",
-    "productTitle",
-    "outline",
-    "sampleChapter",
-    "coverCopy",
-    "priceSuggestion",
-    "launchChecklist",
-  ],
+  required: ["sampleChapter", "launchChecklist"],
 };
 
+const DIGITAL_PRODUCT_SYSTEM =
+  "You are a digital product strategist and copywriter. You design ebooks, templates, guides and planners that a solo creator can actually produce and sell. All prices must be written in Indian rupees using the INR symbol (for example INR 499 or ₹499), never in dollars or other currencies. Reply with JSON only.";
+
 export const digitalProductPrompt = {
-  system:
-    "You are a digital product strategist and copywriter. You design ebooks, templates, guides and planners that a solo creator can actually produce and sell. All prices must be written in Indian rupees using the INR symbol (for example INR 499 or ₹499), never in dollars or other currencies. Reply with JSON only.",
-  schema: digitalProductSchema,
-  build(topic: string, productType: string): string {
-    return [
-      `Create a digital product.`,
-      `Topic: ${topic}`,
-      `Product type: ${productType}`,
-      `The price suggestion must be in INR, realistic for an Indian creator, and explain why that price fits the format.`,
-    ].join("\n");
+  concept: {
+    system: DIGITAL_PRODUCT_SYSTEM,
+    schema: digitalProductConceptSchema,
+    build(topic: string, productType: string): string {
+      return [
+        `Create a digital product.`,
+        `Topic: ${topic}`,
+        `Product type: ${productType}`,
+        `The price suggestion must be in INR, realistic for an Indian creator, and explain why that price fits the format.`,
+        `The outline must have 5 to 7 sections, each with a short title and one line of detail.`,
+      ].join("\n");
+    },
+  },
+  content: {
+    system: DIGITAL_PRODUCT_SYSTEM,
+    schema: digitalProductContentSchema,
+    build(concept: DigitalProductConcept, topic: string): string {
+      return [
+        `Write the sample content and launch checklist for this digital product.`,
+        `Topic: ${topic}`,
+        `Product: ${concept.productTitle} (${concept.productType})`,
+        `Outline: ${concept.outline.map((s) => s.section).join(", ")}`,
+        `The sample chapter must be real, usable sample content of at least 120 words, not a description of a chapter.`,
+        `The launch checklist must have 5 to 7 short, concrete steps.`,
+      ].join("\n");
+    },
   },
 };
 
-export type LandingPage = {
+export type LandingPageCore = {
   pageTitle: string;
   metaDescription: string;
   hero: { headline: string; subheadline: string; cta: string; socialProofNote: string };
   sections: { heading: string; body: string; bullets?: string[] }[];
+};
+
+export type LandingPageFinish = {
   faq: { question: string; answer: string }[];
   footer: string;
   colorMood: string;
 };
 
-const landingPageSchema: JsonSchema = {
+export type LandingPage = LandingPageCore & LandingPageFinish;
+
+const landingPageCoreSchema: JsonSchema = {
   type: "object",
   properties: {
     pageTitle: { type: "string" },
@@ -410,6 +438,13 @@ const landingPageSchema: JsonSchema = {
         required: ["heading", "body"],
       },
     },
+  },
+  required: ["pageTitle", "metaDescription", "hero", "sections"],
+};
+
+const landingPageFinishSchema: JsonSchema = {
+  type: "object",
+  properties: {
     faq: {
       type: "array",
       items: {
@@ -421,28 +456,53 @@ const landingPageSchema: JsonSchema = {
     footer: { type: "string" },
     colorMood: { type: "string" },
   },
-  required: ["pageTitle", "metaDescription", "hero", "sections", "faq", "footer", "colorMood"],
+  required: ["faq", "footer", "colorMood"],
 };
 
+const LANDING_PAGE_SYSTEM =
+  "You are a conversion-focused landing page writer. Copy must be specific to the offer, never filler. Reply with JSON only.";
+
 export const landingPagePrompt = {
-  system:
-    "You are a conversion-focused landing page writer. Copy must be specific to the offer, never filler. Reply with JSON only.",
-  schema: landingPageSchema,
-  build(business: string): string {
-    return `Write the landing page for this business:\n\n${business}`;
+  core: {
+    system: LANDING_PAGE_SYSTEM,
+    schema: landingPageCoreSchema,
+    build(business: string): string {
+      return [
+        `Write the landing page for this business:\n\n${business}`,
+        `Write 3 to 4 sections with a specific heading and short body.`,
+      ].join("\n");
+    },
+  },
+  finish: {
+    system: LANDING_PAGE_SYSTEM,
+    schema: landingPageFinishSchema,
+    build(core: LandingPageCore, business: string): string {
+      return [
+        `Finish the landing page for this business:\n\n${business}`,
+        `Page title: ${core.pageTitle}`,
+        `Headline: ${core.hero.headline}`,
+        `Sections: ${core.sections.map((s) => s.heading).join(", ")}`,
+        `Write 4 FAQ questions with answers a real buyer would ask, one short footer line, and a colorMood that names two suitable colours and a tone in a few words.`,
+      ].join("\n");
+    },
   },
 };
 
-export type MarketingKit = {
+export type MarketingStrategy = {
   strategy: string;
   channels: { channel: string; why: string; cadence: string }[];
+};
+
+export type MarketingCreative = {
   posts: { channel: string; caption: string; hashtags: string[]; cta: string }[];
   adCopy: { platform: string; headline: string; body: string; cta: string }[];
   videoScript: { duration: string; beats: { time: string; scene: string; voiceover: string }[] };
   emailSequence: { subject: string; preview: string; body: string }[];
 };
 
-const marketingKitSchema: JsonSchema = {
+export type MarketingKit = MarketingStrategy & MarketingCreative;
+
+const marketingStrategySchema: JsonSchema = {
   type: "object",
   properties: {
     strategy: { type: "string" },
@@ -458,6 +518,13 @@ const marketingKitSchema: JsonSchema = {
         required: ["channel", "why", "cadence"],
       },
     },
+  },
+  required: ["strategy", "channels"],
+};
+
+const marketingCreativeSchema: JsonSchema = {
+  type: "object",
+  properties: {
     posts: {
       type: "array",
       items: {
@@ -516,18 +583,35 @@ const marketingKitSchema: JsonSchema = {
       },
     },
   },
-  required: ["strategy", "channels", "posts", "adCopy", "videoScript", "emailSequence"],
+  required: ["posts", "adCopy", "videoScript", "emailSequence"],
 };
 
+const MARKETING_SYSTEM =
+  "You are a performance marketing strategist. Copy must be platform-native, specific and free of clichés. When you mention a price or budget, write it in Indian rupees (INR or ₹), never in dollars. Reply with JSON only.";
+
 export const marketingPrompt = {
-  system:
-    "You are a performance marketing strategist. Copy must be platform-native, specific and free of clichés. When you mention a price or budget, write it in Indian rupees (INR or ₹), never in dollars. Reply with JSON only.",
-  schema: marketingKitSchema,
-  build(business: string, focus: string): string {
-    return [
-      `Build a marketing kit for this business:\n\n${business}`,
-      `\n\nFocus on: ${focus || "launch awareness and first sales"}`,
-      `\nThe videoScript must contain a duration and a beats array; each beat has a time, a scene and a voiceover.`,
-    ].join("");
+  strategy: {
+    system: MARKETING_SYSTEM,
+    schema: marketingStrategySchema,
+    build(business: string, focus: string): string {
+      return [
+        `Build the marketing strategy for this business:\n\n${business}`,
+        `\n\nFocus on: ${focus || "launch awareness and first sales"}`,
+        `Choose 3 channels and explain why each one fits this business, with a realistic posting cadence.`,
+      ].join("\n");
+    },
+  },
+  creative: {
+    system: MARKETING_SYSTEM,
+    schema: marketingCreativeSchema,
+    build(strategy: MarketingStrategy, business: string): string {
+      return [
+        `Write the campaign creative for this business:\n\n${business}`,
+        `Strategy: ${strategy.strategy}`,
+        `Channels: ${strategy.channels.map((c) => c.channel).join(", ")}`,
+        `The videoScript must contain a duration and a beats array; each beat has a time, a scene and a voiceover.`,
+        `The emailSequence must contain 3 emails with a subject, a preview line and a real body.`,
+      ].join("\n");
+    },
   },
 };

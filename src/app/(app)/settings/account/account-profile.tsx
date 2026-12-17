@@ -35,7 +35,7 @@ export function AccountProfile() {
     <Card className="surface">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
-          <User className="h-4 w-4 text-emerald-300" aria-hidden />
+          <User className="h-4 w-4 text-ice-700" aria-hidden />
           Profile
         </CardTitle>
       </CardHeader>
@@ -44,7 +44,7 @@ export function AccountProfile() {
           <div className="flex items-center gap-3">
             <Avatar className="h-12 w-12">
               {user?.image ? <AvatarImage src={user.image} alt="" /> : null}
-              <AvatarFallback className="bg-emerald/20 text-emerald-200">
+              <AvatarFallback className="bg-ice/20 text-ice-800">
                 {(user?.name ?? user?.email ?? "?").slice(0, 1).toUpperCase()}
               </AvatarFallback>
             </Avatar>
@@ -63,7 +63,7 @@ export function AccountProfile() {
           {message ? (
             <p
               role="status"
-              className={`text-sm ${message.kind === "error" ? "text-destructive" : "text-emerald-200"}`}
+              className={`text-sm ${message.kind === "error" ? "text-destructive" : "text-ice-800"}`}
             >
               {message.text}
             </p>

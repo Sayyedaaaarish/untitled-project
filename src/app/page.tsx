@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { and, eq, gte, lt } from "drizzle-orm";
 import {
   ArrowRight,
   Brain,
+  ChevronDown,
   FileText,
   Globe,
   GraduationCap,
@@ -18,46 +20,69 @@ import { SiteFooter } from "@/components/site-footer";
 import { HeroParticles } from "@/components/hero-particles";
 import { HeroVisual } from "@/components/hero-visual";
 import { Reveal } from "@/components/reveal";
+import { Magnetic } from "@/components/motion/magnetic";
+import { ToolCard } from "@/components/motion/tool-card";
+import { ScrollProgress } from "@/components/cinematic/scroll-progress";
+import { Parallax } from "@/components/cinematic/parallax";
+import { KineticWordmark } from "@/components/cinematic/kinetic-wordmark";
+import { LightTrail } from "@/components/cinematic/light-trail";
+import { HeroAtmosphere } from "@/components/cinematic/hero-atmosphere";
+import { CommandCenter } from "@/components/cinematic/command-center";
+import {
+  WealthPreview,
+  type WealthPreviewData,
+} from "@/components/cinematic/wealth-preview";
+import { db } from "@/lib/db";
+import { monthlyTargets, projections, transactions } from "@/lib/schema";
+import { getSessionUser } from "@/lib/session";
 
-const FEATURES = [
+const TOOLS = [
   {
     icon: Sparkles,
     title: "AI Idea Generator",
+    href: "/ideas",
     body: "Describe your skills, budget and hours. Get a business idea with target customers, pricing, competition and the first three steps to launch.",
   },
   {
     icon: FileText,
     title: "AI Business Builder",
+    href: "/builder",
     body: "Turn an idea into a business plan, brand name, logo concept, pricing tiers and a week-by-week launch roadmap.",
   },
   {
     icon: Package,
     title: "Digital Product Studio",
+    href: "/products",
     body: "Design ebooks, templates, planners and guides with an outline, sample chapter, cover copy and a launch checklist.",
   },
   {
     icon: Globe,
     title: "Website Builder",
+    href: "/websites",
     body: "Generate a conversion-ready landing page with hero copy, sections, FAQs and meta description for your offer.",
   },
   {
     icon: Megaphone,
     title: "Marketing Studio",
+    href: "/marketing",
     body: "Get a channel strategy, social captions, ad copy, a video script and an email sequence for your first campaign.",
   },
   {
     icon: Wallet,
     title: "Wealth Dashboard",
+    href: "/dashboard",
     body: "Track real revenue and expenses, set monthly targets, and see projections kept clearly separate from actuals.",
   },
   {
     icon: GraduationCap,
     title: "Learning Center",
+    href: "/learning",
     body: "Practical, step-by-step lessons on entrepreneurship, sales, marketing, finance and running a small team.",
   },
   {
     icon: Brain,
     title: "AI Business Assistant",
+    href: "/assistant",
     body: "Ask about pricing, positioning, launch plans or a stuck decision and get a concrete answer you can act on.",
   },
 ];
@@ -80,166 +105,363 @@ const STEPS = [
   },
 ];
 
+const FLOATING_CHIPS = ["Idea", "Plan", "Brand", "Product", "Storefront", "Campaign", "Revenue"];
+
 /** Headline words, each with its own reveal delay. */
 const HEADLINE = ["Your", "Ideas.", "Your", "Empire.", "Your", "Future."];
 
-export default function HomePage() {
+/**
+ * Reads the signed-in user's own ledger.
+ *
+ * Only real saved records are used: no figure on the page is ever invented.
+ */
+async function loadLiveFigures(userId: string): Promise<WealthPreviewData | null> {
+  try {
+    const now = new Date();
+    const year = now.getUTCFullYear();
+    const monthIndex = now.getUTCMonth();
+    const monthKey = `${year}-${String(monthIndex + 1).padStart(2, "0")}`;
+    const monthStart = new Date(Date.UTC(year, monthIndex, 1));
+    const monthEnd = new Date(Date.UTC(year, monthIndex + 1, 1));
+    const seriesStart = new Date(Date.UTC(year, monthIndex - 5, 1));
+
+    const rows = await db
+      .select({
+        type: transactions.type,
+        amount: transactions.amount,
+        occurredOn: transactions.occurredOn,
+      })
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.userId, userId),
+          gte(transactions.occurredOn, seriesStart),
+        ),
+      );
+
+    const projectionRows = await db
+      .select({ type: projections.type, amount: projections.amount })
+      .from(projections)
+      .where(and(eq(projections.userId, userId), eq(projections.month, monthKey)));
+
+    const targetRows = await db
+      .select()
+      .from(monthlyTargets)
+      .where(
+        and(
+          eq(monthlyTargets.userId, userId),
+          eq(monthlyTargets.month, monthKey),
+        ),
+      );
+
+    const sum = (list: { type: string; amount: number }[], type: string) =>
+      list.filter((row) => row.type === type).reduce((total, row) => total + row.amount, 0);
+
+    const monthRows = rows.filter(
+      (row) => row.occurredOn >= monthStart && row.occurredOn < monthEnd,
+    );
+    const revenue = sum(monthRows, "revenue");
+    const expenses = sum(monthRows, "expense");
+
+    const series = Array.from({ length: 6 }, (_, index) => {
+      const date = new Date(Date.UTC(year, monthIndex - (5 - index), 1));
+      const key = `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
+      const monthEntries = rows.filter((row) => {
+        const rowKey = `${row.occurredOn.getUTCFullYear()}-${String(row.occurredOn.getUTCMonth() + 1).padStart(2, "0")}`;
+        return rowKey === key;
+      });
+      return {
+        label: date.toLocaleDateString("en-IN", { month: "short", timeZone: "UTC" }),
+        revenue: sum(monthEntries, "revenue"),
+        expenses: sum(monthEntries, "expense"),
+      };
+    });
+
+    return {
+      month: monthKey,
+      revenue,
+      expenses,
+      profit: revenue - expenses,
+      projection: sum(projectionRows, "revenue"),
+      revenueTarget: targetRows[0]?.revenueTarget ?? 0,
+      entries: monthRows.length,
+      series,
+    };
+  } catch {
+    // A database hiccup must never take the landing page down.
+    return null;
+  }
+}
+
+export default async function HomePage() {
+  const user = await getSessionUser();
+  const figures = user ? await loadLiveFigures(user.id) : null;
+
   return (
-    <div className="relative min-h-screen overflow-x-clip">
+    <div className="page-enter relative min-h-screen overflow-x-clip">
+      <ScrollProgress />
       <SiteHeader />
 
-      <section className="relative isolate overflow-hidden">
-        {/* cinematic background layers */}
+      {/* ----------------------------------------------------------------
+          Hero
+          ---------------------------------------------------------------- */}
+      <section className="relative isolate overflow-hidden bg-[#FAFCFF]">
+        <HeroAtmosphere />
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 -z-20 bg-[radial-gradient(70rem_38rem_at_50%_-14rem,oklch(0.72_0.17_163/0.18),transparent_62%)]"
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 -z-20 h-[42rem] opacity-70 wealthos-drift bg-[radial-gradient(34rem_22rem_at_18%_12%,oklch(0.72_0.17_163/0.16),transparent_65%)]"
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 -z-20 h-[42rem] opacity-60 wealthos-drift bg-[radial-gradient(30rem_20rem_at_84%_6%,oklch(0.86_0.01_260/0.14),transparent_65%)]"
-          style={{ animationDelay: "-6s" }}
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 -z-10 opacity-80"
+          className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[46rem] opacity-70"
         >
           <HeroParticles />
         </div>
+        <Parallax speed={0.06} className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[42rem]">
+          <LightTrail className="h-full w-full" />
+        </Parallax>
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-t from-[#F1F5FA] to-transparent"
+        />
+
+        <div aria-hidden className="cine-aurora -z-20" />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[46rem] opacity-80"
+        >
+          <HeroParticles />
+        </div>
+        <Parallax speed={0.06} className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[42rem]">
+          <LightTrail className="h-full w-full" />
+        </Parallax>
         <div
           aria-hidden
           className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-t from-background to-transparent"
         />
 
         <div className="relative mx-auto max-w-7xl px-4 pb-24 pt-16 sm:px-6 sm:pt-24">
-          <div className="grid items-center gap-14 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10">
-            <div className="text-center lg:text-left">
-              <Badge className="mb-6 border-emerald/30 bg-emerald/10 text-emerald-200 backdrop-blur">
-                <Sparkles className="mr-1.5 h-3.5 w-3.5" aria-hidden />
-                AI business operating system
-              </Badge>
+          <div className="text-center">
+            <Badge className="mb-7 border-ice/40 bg-white/70 text-ice-800 shadow-[0_10px_30px_-18px_rgb(61_147_232/0.6)] backdrop-blur">
+              <Sparkles className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+              AI business operating system
+            </Badge>
 
-              <h1 className="glow-heading text-balance text-[2.6rem] font-semibold leading-[1.03] tracking-[-0.03em] sm:text-6xl lg:text-[4.2rem]">
-                {HEADLINE.map((word, index) => (
+            <KineticWordmark className="glow-heading text-gradient-ice block text-[2rem] font-semibold tracking-[0.16em] sm:text-5xl" />
+
+            <h1 className="glow-heading mx-auto mt-6 max-w-4xl text-balance text-[2.6rem] font-semibold leading-[1.03] tracking-[-0.035em] text-foreground sm:text-6xl lg:text-[4.2rem]">
+              {HEADLINE.map((word, index) => (
+                <span
+                  key={`${word}-${index}`}
+                  className="wealthos-word"
+                  style={{ animationDelay: `${420 + index * 90}ms` }}
+                >
                   <span
-                    key={`${word}-${index}`}
-                    className="wealthos-word"
-                    style={{ animationDelay: `${120 + index * 90}ms` }}
+                    className={
+                      index === 1 || index === 3 ? "text-gradient-ice mr-[0.25em]" : "mr-[0.25em]"
+                    }
                   >
-                    <span
-                      className={
-                        index === 1 || index === 3 ? "text-gradient-emerald mr-[0.25em]" : "mr-[0.25em]"
-                      }
-                    >
-                      {word}
-                    </span>
+                    {word}
                   </span>
-                ))}
-              </h1>
+                </span>
+              ))}
+            </h1>
 
-              <p
-                className="mx-auto mt-7 max-w-xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg lg:mx-0"
-                style={{ animation: "wealthos-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.7s both" }}
-              >
-                Everything you need to turn ambitious ideas into real businesses.
-              </p>
+            <p
+              className="mx-auto mt-7 max-w-xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg"
+              style={{ animation: "wealthos-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) 1s both" }}
+            >
+              Eight connected studios that take an idea from a first thought to real money —
+              with a dashboard that only ever shows what you have actually recorded.
+            </p>
 
-              <div
-                className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row lg:justify-start"
-                style={{ animation: "wealthos-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.85s both" }}
-              >
+            <div
+              className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row"
+              style={{ animation: "wealthos-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) 1.15s both" }}
+            >
+              <Magnetic className="w-full sm:w-auto">
                 <Button
                   asChild
                   size="lg"
-                  className="wealthos-sheen relative h-12 w-full overflow-hidden rounded-xl px-7 text-base shadow-[0_18px_50px_-20px_oklch(0.72_0.17_163/0.75)] transition-transform duration-300 hover:scale-[1.02] sm:w-auto"
+                  className="pressable-lift wealthos-sheen relative h-12 w-full overflow-hidden rounded-xl border border-white/70 bg-gradient-to-r from-[#80BFFF] to-[#A9DCFF] px-7 text-base font-semibold text-[#0B2B4A] shadow-[0_20px_45px_-22px_rgb(61_147_232/0.75)] transition-transform duration-300 hover:scale-[1.02] sm:w-auto"
                 >
                   <Link href="/auth/sign-up">
                     Explore WEALTHOS
-                    <ArrowRight className="ml-2 h-4 w-4" aria-hidden />
+                    <ArrowRight className="icon-nudge ml-2 h-4 w-4" aria-hidden />
                   </Link>
                 </Button>
+              </Magnetic>
+              <Magnetic className="w-full sm:w-auto">
                 <Button
                   asChild
                   size="lg"
                   variant="outline"
-                  className="h-12 w-full rounded-xl border-border/80 bg-white/[0.03] px-7 text-base backdrop-blur transition-all duration-300 hover:border-emerald/40 hover:bg-emerald/10 hover:text-emerald-100 sm:w-auto"
+                  className="pressable-lift h-12 w-full rounded-xl border-border bg-white/80 px-7 text-base text-foreground shadow-[0_18px_40px_-30px_rgb(16_24_40/0.5)] backdrop-blur transition-all duration-300 hover:border-ice/60 hover:bg-ice-50 hover:text-ice-900 sm:w-auto"
+                >
+                  <Link href="/auth/sign-up">
+                    Explore WEALTHOS
+                    <ArrowRight className="icon-nudge ml-2 h-4 w-4" aria-hidden />
+                  </Link>
+                </Button>
+              </Magnetic>
+              <Magnetic className="w-full sm:w-auto">
+                <Button
+                  asChild
+                  size="lg"
+                  variant="outline"
+                  className="pressable-lift h-12 w-full rounded-xl border-border/80 bg-white px-7 text-base backdrop-blur transition-all duration-300 hover:border-ice/40 hover:bg-ice/10 hover:text-ice-900 sm:w-auto"
                 >
                   <Link href="#tools">Discover the Tools</Link>
                 </Button>
-              </div>
-
-              <p
-                className="mt-5 text-xs text-muted-foreground"
-                style={{ animation: "wealthos-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) 1s both" }}
-              >
-                Free plan with limited AI runs. Pro is priced and coming soon.
-              </p>
+              </Magnetic>
             </div>
 
-            <div
-              className="wealthos-float"
-              style={{ animation: "wealthos-rise 1s cubic-bezier(0.22, 1, 0.36, 1) 0.6s both" }}
+            <p
+              className="mt-5 text-xs text-muted-foreground"
+              style={{ animation: "wealthos-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) 1.3s both" }}
             >
-              <HeroVisual />
-            </div>
+              Free plan with limited AI runs. Pro is priced and coming soon.
+            </p>
           </div>
 
-          <div className="mx-auto mt-20 grid max-w-4xl gap-3 sm:grid-cols-3">
-            {STEPS.map((s, index) => (
-              <Reveal key={s.step} delay={index * 90} className="h-full">
-                <div className="surface h-full p-5">
-                  <span className="font-mono text-xs text-emerald-300/80">{s.step}</span>
-                  <h2 className="mt-2 text-base font-medium">{s.title}</h2>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{s.body}</p>
+          <div
+            className="mx-auto mt-20 max-w-4xl"
+            style={{ animation: "wealthos-rise 1s cubic-bezier(0.22, 1, 0.36, 1) 1.2s both" }}
+          >
+            <Parallax speed={-0.04}>
+              <div className="wealthos-float">
+                <HeroVisual />
+              </div>
+            </Parallax>
+          </div>
+
+          <div className="mt-16 flex justify-center">
+            <a href="#system" className="cine-scroll-cue text-[11px] uppercase tracking-[0.28em]">
+              <span>Scroll</span>
+              <ChevronDown className="h-4 w-4" aria-hidden />
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* ----------------------------------------------------------------
+          Parallax: one continuous system
+          ---------------------------------------------------------------- */}
+      <section id="system" className="relative overflow-hidden border-y border-border bg-[#F1F5FA]/70">
+        <Parallax speed={-0.08} className="pointer-events-none absolute inset-0 -z-10">
+          <div className="absolute inset-0 bg-[radial-gradient(48rem_26rem_at_50%_40%,oklch(0.72_0.17_163/0.14),transparent_70%)]" />
+          <div className="absolute inset-0 opacity-[0.35] [background-image:linear-gradient(to_right,rgba(255,255,255,0.045)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.045)_1px,transparent_1px)] [background-size:72px_72px] [mask-image:radial-gradient(60rem_30rem_at_50%_40%,black,transparent)]" />
+        </Parallax>
+
+        <Parallax speed={0.12} className="pointer-events-none absolute inset-0 -z-10">
+          <div className="absolute left-[6%] top-[18%] hidden lg:block">
+            <span className="rounded-full border border-ice/25 bg-ice/10 px-4 py-1.5 text-xs text-ice-800 backdrop-blur">
+              Idea
+            </span>
+          </div>
+          <div className="absolute right-[10%] top-[32%] hidden lg:block">
+            <span className="rounded-full border border-border bg-ice-1000 px-4 py-1.5 text-xs text-muted-foreground backdrop-blur">
+              Business plan
+            </span>
+          </div>
+          <div className="absolute left-[14%] bottom-[14%] hidden lg:block">
+            <span className="rounded-full border border-border bg-ice-1000 px-4 py-1.5 text-xs text-muted-foreground backdrop-blur">
+              Product
+            </span>
+          </div>
+          <div className="absolute right-[6%] bottom-[20%] hidden lg:block">
+            <span className="rounded-full border border-ice/25 bg-ice/10 px-4 py-1.5 text-xs text-ice-800 backdrop-blur">
+              First sale
+            </span>
+          </div>
+        </Parallax>
+
+        <div className="relative mx-auto max-w-6xl px-4 py-24 sm:px-6">
+          <Reveal>
+            <div className="max-w-2xl">
+              <Badge variant="outline" className="border-ice/30 text-ice-800">
+                One continuous system
+              </Badge>
+              <h2 className="glow-heading mt-5 text-3xl font-semibold tracking-tight sm:text-4xl">
+                Nothing gets lost between the idea and the first sale.
+              </h2>
+              <p className="mt-4 text-muted-foreground">
+                Each studio hands its output to the next one, so the thread from a first
+                thought to a working business stays intact the whole way.
+              </p>
+            </div>
+          </Reveal>
+
+          <div className="mt-12 grid gap-3 sm:grid-cols-3">
+            {STEPS.map((step, index) => (
+              <Reveal key={step.step} delay={index * 90} className="h-full">
+                <div className="surface card-glow group h-full p-5 transition-all duration-300 hover:-translate-y-1 hover:border-ice/30 hover:shadow-[0_24px_60px_-40px_rgba(0,0,0,0.95)]">
+                  <span className="font-mono text-xs text-ice-700/80">{step.step}</span>
+                  <h3 className="mt-2 text-base font-medium">{step.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.body}</p>
                 </div>
+              </Reveal>
+            ))}
+          </div>
+
+          <div className="mt-10 flex flex-wrap items-center gap-2">
+            {FLOATING_CHIPS.map((chip, index) => (
+              <Reveal key={chip} delay={index * 60}>
+                <span className="rounded-full border border-border/70 bg-white px-3.5 py-1.5 text-xs text-muted-foreground">
+                  {chip}
+                </span>
               </Reveal>
             ))}
           </div>
         </div>
       </section>
 
-      <section id="tools" className="relative border-y border-border/60 bg-card/30">
+      {/* ----------------------------------------------------------------
+          Toolkit
+          ---------------------------------------------------------------- */}
+      <section id="tools" className="relative overflow-hidden">
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 h-64 bg-[radial-gradient(40rem_16rem_at_50%_-4rem,oklch(0.72_0.17_163/0.12),transparent_70%)]"
+          className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(40rem_16rem_at_50%_-4rem,oklch(0.72_0.17_163/0.14),transparent_70%)]"
         />
         <div className="relative mx-auto max-w-6xl px-4 py-24 sm:px-6">
           <Reveal>
             <div className="max-w-2xl">
-              <h2 className="glow-heading text-3xl font-semibold tracking-tight sm:text-4xl">
+              <Badge variant="outline" className="border-ice/30 text-ice-800">
+                The toolkit
+              </Badge>
+              <h2 className="glow-heading mt-5 text-3xl font-semibold tracking-tight sm:text-4xl">
                 Eight tools. One business.
               </h2>
               <p className="mt-4 text-muted-foreground">
                 Each studio works on its own and feeds the next, so you never lose the thread
                 between an idea and its first sale.
               </p>
-              <Link
-                href="/ideas"
-                className="mt-4 inline-flex items-center gap-1.5 text-sm text-emerald-300 underline-offset-4 transition-colors hover:text-emerald-200 hover:underline"
-              >
-                See the idea generator
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-              </Link>
             </div>
           </Reveal>
 
           <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {FEATURES.map((feature, index) => {
-              const Icon = feature.icon;
+            {TOOLS.map((tool, index) => {
+              const Icon = tool.icon;
               return (
-                <Reveal key={feature.title} delay={(index % 4) * 80} className="h-full">
-                  <div className="surface h-full p-5 transition-all duration-300 hover:-translate-y-1 hover:border-emerald/30 hover:shadow-[0_24px_60px_-40px_rgba(0,0,0,0.95)]">
-                    <span className="grid h-9 w-9 place-items-center rounded-lg bg-emerald/10 ring-1 ring-emerald/25">
-                      <Icon className="h-4.5 w-4.5 text-emerald-300" aria-hidden />
-                    </span>
-                    <h3 className="mt-4 text-sm font-medium">{feature.title}</h3>
-                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                      {feature.body}
+                <Reveal key={tool.title} delay={(index % 4) * 80} className="h-full">
+                  <ToolCard as="article" className="flex h-full flex-col p-5">
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="grid h-9 w-9 place-items-center rounded-lg bg-ice/10 ring-1 ring-ice/25 transition-transform duration-300 group-hover:scale-110">
+                        <Icon className="icon-nudge h-4.5 w-4.5 text-ice-700" aria-hidden />
+                      </span>
+                      <span className="font-mono text-[11px] text-muted-foreground/60">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                    </div>
+                    <h3 className="mt-4 text-sm font-medium">{tool.title}</h3>
+                    <p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">
+                      {tool.body}
                     </p>
-                  </div>
+                    <Link
+                      href={tool.href}
+                      className="link-wipe mt-4 inline-flex items-center gap-1.5 text-xs text-ice-700 transition-colors hover:text-ice-800"
+                    >
+                      Open {tool.title.replace(/^AI /, "")}
+                      <ArrowRight className="h-3 w-3" aria-hidden />
+                    </Link>
+                  </ToolCard>
                 </Reveal>
               );
             })}
@@ -247,20 +469,23 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="relative mx-auto max-w-6xl px-4 py-24 sm:px-6">
-        <Reveal>
-          <div className="surface relative overflow-hidden p-8 sm:p-12">
-            <div
-              aria-hidden
-              className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[radial-gradient(circle,oklch(0.72_0.17_163/0.16),transparent_70%)]"
-            />
-            <div className="relative grid gap-10 lg:grid-cols-2 lg:items-center">
+      {/* ----------------------------------------------------------------
+          Dashboard
+          ---------------------------------------------------------------- */}
+      <section id="dashboard" className="relative overflow-hidden border-y border-border bg-[#F1F5FA]/70">
+        <Parallax speed={-0.05} className="pointer-events-none absolute inset-0 -z-10">
+          <div className="absolute inset-0 bg-[radial-gradient(44rem_22rem_at_70%_30%,oklch(0.72_0.17_163/0.13),transparent_70%)]" />
+        </Parallax>
+
+        <div className="relative mx-auto max-w-6xl px-4 py-24 sm:px-6">
+          <div className="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
+            <Reveal>
               <div>
-                <Badge variant="outline" className="border-emerald/30 text-emerald-200">
+                <Badge variant="outline" className="border-ice/30 text-ice-800">
                   <LayoutDashboard className="mr-1.5 h-3.5 w-3.5" aria-hidden />
                   Wealth dashboard
                 </Badge>
-                <h2 className="glow-heading mt-4 text-3xl font-semibold tracking-tight">
+                <h2 className="glow-heading mt-5 text-3xl font-semibold tracking-tight sm:text-4xl">
                   Know exactly where your business stands
                 </h2>
                 <p className="mt-4 text-muted-foreground">
@@ -275,43 +500,71 @@ export default function HomePage() {
                     "Six-month trend of your real numbers",
                   ].map((item) => (
                     <li key={item} className="flex items-start gap-2.5">
-                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald" />
+                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-ice" />
                       {item}
                     </li>
                   ))}
                 </ul>
+                <Link
+                  href="/dashboard"
+                  className="link-wipe mt-6 inline-flex items-center gap-1.5 text-sm text-ice-700 transition-colors hover:text-ice-800"
+                >
+                  Open the dashboard
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                </Link>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {[
-                  { label: "Revenue (actual)", value: "₹0" },
-                  { label: "Expenses (actual)", value: "₹0" },
-                  { label: "Profit (actual)", value: "₹0" },
-                  { label: "Revenue (projection)", value: "₹0" },
-                ].map((card) => (
-                  <div
-                    key={card.label}
-                    className="rounded-xl border border-border bg-background/60 p-4"
-                  >
-                    <p className="text-xs text-muted-foreground">{card.label}</p>
-                    <p className="mt-1.5 text-2xl font-semibold tabular-nums">{card.value}</p>
-                  </div>
-                ))}
-                <p className="text-xs text-muted-foreground sm:col-span-2">
-                  Every dashboard starts at zero. Actual figures appear only after you record
-                  them, and projections stay separate from actuals.
-                </p>
-              </div>
-            </div>
+            </Reveal>
+
+            <Reveal delay={90}>
+              <WealthPreview data={figures} signedIn={Boolean(user)} />
+            </Reveal>
           </div>
-        </Reveal>
+        </div>
       </section>
 
-      <section className="relative border-t border-border/60 bg-card/30">
+      {/* ----------------------------------------------------------------
+          Command center
+          ---------------------------------------------------------------- */}
+      <section className="relative overflow-hidden">
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(46rem_18rem_at_50%_120%,oklch(0.72_0.17_163/0.14),transparent_70%)]"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(52rem_26rem_at_50%_50%,oklch(0.72_0.17_163/0.1),transparent_70%)]"
         />
         <div className="relative mx-auto max-w-6xl px-4 py-24 sm:px-6">
+          <Reveal>
+            <div className="mx-auto max-w-2xl text-center">
+              <Badge variant="outline" className="border-ice/30 text-ice-800">
+                Command center
+              </Badge>
+              <h2 className="glow-heading mt-5 text-3xl font-semibold tracking-tight sm:text-4xl">
+                One system, wired end to end
+              </h2>
+              <p className="mt-4 text-muted-foreground">
+                An idea becomes a plan, a plan becomes a product, a product becomes a
+                storefront, and every campaign feeds straight back into what you build next.
+              </p>
+            </div>
+          </Reveal>
+
+          <div className="mt-14">
+            <CommandCenter />
+          </div>
+        </div>
+      </section>
+
+      {/* ----------------------------------------------------------------
+          Finale
+          ---------------------------------------------------------------- */}
+      <section className="relative overflow-hidden border-t border-border bg-[#F1F5FA]/60">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(46rem_18rem_at_50%_120%,oklch(0.72_0.17_163/0.16),transparent_70%)]"
+        />
+        <Parallax speed={0.05} className="pointer-events-none absolute inset-0 -z-10">
+          <LightTrail className="h-full w-full rotate-180 opacity-70" />
+        </Parallax>
+
+        <div className="relative mx-auto max-w-6xl px-4 py-28 sm:px-6">
           <Reveal>
             <div className="mx-auto max-w-2xl text-center">
               <h2 className="glow-heading text-3xl font-semibold tracking-tight sm:text-4xl">
@@ -324,25 +577,33 @@ export default function HomePage() {
                 lands.
               </p>
               <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-                <Button
-                  asChild
-                  size="lg"
-                  className="wealthos-sheen relative h-12 w-full overflow-hidden rounded-xl px-7 text-base shadow-[0_18px_50px_-20px_oklch(0.72_0.17_163/0.7)] transition-transform duration-300 hover:scale-[1.02] sm:w-auto"
-                >
-                  <Link href="/auth/sign-up">
-                    Create your free account
-                    <ArrowRight className="ml-2 h-4 w-4" aria-hidden />
-                  </Link>
-                </Button>
-                <Button
-                  asChild
-                  size="lg"
-                  variant="outline"
-                  className="h-12 w-full rounded-xl px-7 text-base transition-colors hover:border-emerald/40 hover:bg-emerald/10 sm:w-auto"
-                >
-                  <Link href="/pricing">Compare plans</Link>
-                </Button>
+                <Magnetic className="w-full sm:w-auto">
+                  <Button
+                    asChild
+                    size="lg"
+                    className="pressable-lift wealthos-sheen relative h-12 w-full overflow-hidden rounded-xl border border-white/70 bg-gradient-to-r from-[#80BFFF] to-[#A9DCFF] px-7 text-base font-semibold text-[#0B2B4A] shadow-[0_20px_45px_-22px_rgb(61_147_232/0.7)] transition-transform duration-300 hover:scale-[1.02] sm:w-auto"
+                  >
+                    <Link href="/auth/sign-up">
+                      Create your free account
+                      <ArrowRight className="icon-nudge ml-2 h-4 w-4" aria-hidden />
+                    </Link>
+                  </Button>
+                </Magnetic>
+                <Magnetic className="w-full sm:w-auto">
+                  <Button
+                    asChild
+                    size="lg"
+                    variant="outline"
+                    className="pressable-lift h-12 w-full rounded-xl border-border/80 bg-white px-7 text-base backdrop-blur transition-colors hover:border-ice/40 hover:bg-ice/10 sm:w-auto"
+                  >
+                    <Link href="/pricing">Compare plans</Link>
+                  </Button>
+                </Magnetic>
               </div>
+
+              <p className="mt-10 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+                Your Ideas. Your Empire. Your Future.
+              </p>
             </div>
           </Reveal>
         </div>

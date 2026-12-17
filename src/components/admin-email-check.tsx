@@ -74,7 +74,7 @@ export function AdminEmailCheck({ defaultTo }: { defaultTo: string }) {
           role="status"
           className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-sm ${
             result.ok
-              ? "border-emerald/30 bg-emerald/10 text-emerald-200"
+              ? "border-ice/30 bg-ice/10 text-ice-800"
               : "border-destructive/40 bg-destructive/10 text-destructive"
           }`}
         >

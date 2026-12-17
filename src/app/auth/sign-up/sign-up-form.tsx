@@ -53,7 +53,7 @@ export function SignUpForm() {
       <Card className="surface">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-xl">
-            <MailCheck className="h-5 w-5 text-emerald-300" aria-hidden />
+            <MailCheck className="h-5 w-5 text-ice-700" aria-hidden />
             Check your email
           </CardTitle>
           <CardDescription>
@@ -63,7 +63,7 @@ export function SignUpForm() {
         <CardContent className="space-y-4">
           <p
             role="status"
-            className="rounded-lg border border-emerald/30 bg-emerald/10 px-3 py-2 text-sm text-emerald-200"
+            className="rounded-lg border border-ice/30 bg-ice/10 px-3 py-2 text-sm text-ice-800"
           >
             The link expires in one hour. If it does not arrive, check your spam folder or sign
             in again to request another one.
