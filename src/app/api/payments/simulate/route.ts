@@ -94,7 +94,7 @@ export async function POST(request: Request) {
         receipt: {
           id: testRef,
           label: "TEST",
-          headline: "TEST transaction — simulated",
+          headline: "TEST transaction, simulated",
           message:
             "No money moved. No payment details were collected. Your plan has not been upgraded.",
         },

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ProjectsList } from "./projects-list";
 
 export const metadata: Metadata = {
-  title: "My Projects — WEALTHOS",
+  title: "My Projects | WEALTHOS",
   description: "Every idea, plan, product and campaign you have saved.",
 };
 

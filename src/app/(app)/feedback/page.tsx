@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { FeedbackForm } from "@/components/feedback-form";
 
 export const metadata: Metadata = {
-  title: "Feedback & Bugs — WEALTHOS",
+  title: "Feedback & Bugs | WEALTHOS",
   description: "Tell the WEALTHOS team what works, what is missing, or what broke.",
 };
 

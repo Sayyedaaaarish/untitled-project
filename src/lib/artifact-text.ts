@@ -10,7 +10,7 @@ import type {
  * Plain-text versions of every generated artefact.
  *
  * They power the copy buttons, so what a user pastes elsewhere is exactly
- * what the tool produced — no extra commentary, no invented numbers.
+ * what the tool produced, no extra commentary, no invented numbers.
  */
 
 const line = (label: string, value: string) => `${label}: ${value}`;
@@ -70,7 +70,7 @@ export function ideaToText(idea: Idea): string {
 
 export function planToText(plan: BusinessPlan): string {
   return [
-    `${plan.brandName} — ${plan.brandTagline}`,
+    `${plan.brandName}: ${plan.brandTagline}`,
     "",
     "Executive summary",
     plan.executiveSummary,
@@ -81,7 +81,7 @@ export function planToText(plan: BusinessPlan): string {
     "",
     "Pricing",
     ...plan.pricingStrategy.map((tier) =>
-      [`${tier.tier} — ${tier.price}`, ...tier.includes.map(bullet)].join("\n"),
+      [`${tier.tier}: ${tier.price}`, ...tier.includes.map(bullet)].join("\n"),
     ),
     "",
     "Launch roadmap",
@@ -93,7 +93,7 @@ export function planToText(plan: BusinessPlan): string {
       ? [
           "Day-by-day launch plan",
           ...plan.dayByDayLaunchPlan.map(
-            (step) => `${step.day} — ${step.action} (done when: ${step.doneWhen})`,
+            (step) => `${step.day}: ${step.action} (done when: ${step.doneWhen})`,
           ),
         ]
       : []),
@@ -115,7 +115,7 @@ export function productToText(product: DigitalProduct): string {
     ...product.coverCopy.bullets.map(bullet),
     "",
     "Outline",
-    ...product.outline.map((section, index) => `${index + 1}. ${section.section} — ${section.detail}`),
+    ...product.outline.map((section, index) => `${index + 1}. ${section.section}: ${section.detail}`),
     "",
     "Sample section",
     product.sampleChapter,
@@ -161,7 +161,7 @@ export function kitToText(kit: MarketingKit): string {
     "",
     "Channels",
     ...kit.channels.map((channel) =>
-      `${channel.channel} (${channel.cadence}) — ${channel.why}`,
+      `${channel.channel} (${channel.cadence}): ${channel.why}`,
     ),
     "",
     "Posts",
@@ -177,7 +177,7 @@ export function kitToText(kit: MarketingKit): string {
     "",
     `Video script (${kit.videoScript.duration})`,
     ...kit.videoScript.beats.map(
-      (beat) => `${beat.time} — ${beat.scene}\n${beat.voiceover}`,
+      (beat) => `${beat.time}: ${beat.scene}\n${beat.voiceover}`,
     ),
     "",
     "Emails",

@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Sparkles, Sparkle } from "lucide-react";
 import { AccountMenu } from "@/components/account-menu";
 import { AppNav } from "@/components/app-nav";
+import { MobileNav } from "@/components/mobile-nav";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/lib/auth-client";
 import { getJson } from "@/lib/client-api";
@@ -33,7 +34,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <span className="grid h-8 w-8 place-items-center rounded-lg bg-ice/15 ring-1 ring-ice/30">
               <Sparkles className="h-4 w-4 text-ice-700" aria-hidden />
             </span>
-            <span className="text-sm font-semibold tracking-[0.2em]">WEALTHOS</span>
+            <span className="text-sm font-extrabold tracking-[0.24em]">WEALTHOS</span>
           </Link>
         </div>
         <div className="flex-1 overflow-y-auto p-3 scrollbar-thin">
@@ -61,15 +62,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="flex min-h-screen flex-col">
-        <header className="sticky top-0 z-40 flex h-16 items-center gap-4 border-b border-border/70 bg-background/80 px-4 backdrop-blur-xl sm:px-6 lg:justify-end">
+        <header className="sticky top-0 z-40 flex h-16 items-center gap-2 border-b border-border/70 bg-background/80 px-4 backdrop-blur-xl sm:gap-4 sm:px-6 lg:justify-end">
           <Link href="/" className="flex items-center gap-2.5 lg:hidden">
             <span className="grid h-8 w-8 place-items-center rounded-lg bg-ice/15 ring-1 ring-ice/30">
               <Sparkles className="h-4 w-4 text-ice-700" aria-hidden />
             </span>
-            <span className="text-sm font-semibold tracking-[0.2em]">WEALTHOS</span>
+            <span className="text-sm font-extrabold tracking-[0.24em]">WEALTHOS</span>
           </Link>
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-2">
             <AccountMenu />
+            <MobileNav />
           </div>
         </header>
         <main

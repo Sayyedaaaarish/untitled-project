@@ -7,11 +7,17 @@ import { feedbackReports } from "@/lib/schema";
 import { getAdminUser } from "@/lib/admin";
 import { AdminReportActions } from "@/components/admin-report-actions";
 import { AdminEmailCheck } from "@/components/admin-email-check";
-import { emailFromAddress, emailProviderConfigured, emailProviderLabel, liveOrigin } from "@/lib/email";
+import {
+  emailFromAddress,
+  emailProviderConfigured,
+  emailProviderLabel,
+  liveOrigin,
+  senderDomainStatus,
+} from "@/lib/email";
 import { Badge } from "@/components/ui/badge";
 
 export const metadata: Metadata = {
-  title: "Beta Review — WEALTHOS",
+  title: "Beta Review | WEALTHOS",
   description: "Review beta feedback, bug reports and contact messages.",
 };
 
@@ -26,6 +32,8 @@ export default async function AdminPage({
 }) {
   const admin = await getAdminUser();
   if (!admin) notFound();
+
+  const senderDomain = await senderDomainStatus();
 
   const params = await searchParams;
   const type = TYPES.includes(params.type as (typeof TYPES)[number])
@@ -83,7 +91,7 @@ export default async function AdminPage({
           {emailProviderConfigured() ? (
             <> from {emailFromAddress()}.</>
           ) : (
-            <> — but no provider is configured, so reset emails cannot be delivered yet.</>
+            <>, but no provider is configured, so reset emails cannot be delivered yet.</>
           )}{" "}
           {liveOrigin() ? (
             <>Links point to {liveOrigin()}.</>
@@ -91,6 +99,25 @@ export default async function AdminPage({
             <>Set BETTER_AUTH_URL so reset links use your live domain.</>
           )}
         </p>
+        {emailProviderConfigured() ? (
+          <p className="mt-2 flex items-start gap-2 text-sm text-muted-foreground">
+            <Badge
+              variant="outline"
+              className={
+                senderDomain.verified === false
+                  ? "border-destructive/40 text-destructive"
+                  : "border-ice/30 text-ice-800"
+              }
+            >
+              {senderDomain.verified === false
+                ? "Sender not verified"
+                : senderDomain.verified === true
+                  ? "Sender verified"
+                  : "Sender unknown"}
+            </Badge>
+            <span>{senderDomain.detail}</span>
+          </p>
+        ) : null}
         {emailProviderConfigured() ? (
           <div className="mt-4">
             <AdminEmailCheck defaultTo={admin.email} />

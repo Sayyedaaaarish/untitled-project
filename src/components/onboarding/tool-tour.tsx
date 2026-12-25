@@ -36,7 +36,7 @@ export const TOOL_TOUR: ToolTourStep[] = [
     label: "Wealth Dashboard",
     short: "Your money, live",
     detail:
-      "Record the money that actually moves and watch revenue, expenses, profit and targets update — no invented numbers.",
+      "Record the money that actually moves and watch revenue, expenses, profit and targets update, no invented numbers.",
     icon: LayoutDashboard,
   },
   {
@@ -90,7 +90,7 @@ export const TOOL_TOUR: ToolTourStep[] = [
     label: "Business Assistant",
     short: "Ask anything",
     detail:
-      "Bring a real problem — pricing, a stuck launch, a slow month — and get a concrete next move.",
+      "Bring a real problem, pricing, a stuck launch, a slow month, and get a concrete next move.",
     icon: Brain,
   },
   {

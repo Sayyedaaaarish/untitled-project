@@ -102,7 +102,7 @@ export function CashFlowChart({ data }: { data: HistoryPoint[] }) {
               type="button"
               onClick={() => toggle(series.key)}
               aria-pressed={on}
-              className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition-all duration-300 ${
+              className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs transition-all duration-300 ${
                 on
                   ? "border-ice/40 bg-ice/10 text-foreground"
                   : "border-border bg-transparent text-muted-foreground hover:border-ice-300 hover:text-foreground"

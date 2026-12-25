@@ -63,7 +63,7 @@ export function SignInForm() {
         <CardContent className="space-y-4">
           <p
             role="status"
-            className="rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-sm text-amber-100"
+            className="rounded-lg border border-amber-500/30 bg-amber-50 px-3 py-2 text-sm text-amber-900"
           >
             We sent a new verification link to {email}. Open it to activate your account, then
             sign in again.
@@ -79,7 +79,7 @@ export function SignInForm() {
   return (
     <Card className="surface">
       <CardHeader>
-        <CardTitle className="text-xl">Welcome back</CardTitle>
+        <CardTitle className="font-display text-2xl font-semibold">Welcome back</CardTitle>
         <CardDescription>Sign in to continue building your business.</CardDescription>
       </CardHeader>
       <CardContent>

@@ -15,7 +15,7 @@ import { formatInr } from "@/lib/format";
 import { livePaymentsEnabled, simulatedCheckoutEnabled, SIMULATED_PROVIDER } from "@/lib/payments";
 
 export const metadata: Metadata = {
-  title: "Your Plan — WEALTHOS",
+  title: "Your Plan | WEALTHOS",
   description: "Your current WEALTHOS plan, billing history and limits.",
 };
 
@@ -74,7 +74,7 @@ export default async function PlanPage() {
           ) : (
             <p>
               Free plan: 10 AI generations each month and up to 25 saved projects. Pro is
-              priced and coming soon — no payment is collected until Razorpay goes live.
+              priced and coming soon, no payment is collected until Razorpay goes live.
             </p>
           )}
         </CardContent>

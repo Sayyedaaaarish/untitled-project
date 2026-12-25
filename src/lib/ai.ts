@@ -8,9 +8,12 @@ export type AiOptions = {
   schema?: JsonSchema;
   temperature?: number;
   maxTokens?: number;
+  /** Called when the provider asks us to wait before the next attempt. */
+  onWait?: (seconds: number) => void;
 };
 
-const POLLINATIONS_URL = "https://text.pollinations.ai/openai";
+const POLLINATIONS_URL =
+  process.env.AI_PROVIDER_URL ?? "https://text.pollinations.ai/openai";
 const DEFAULT_MODEL = "openai-fast";
 const MAX_ATTEMPTS = 5;
 
@@ -123,11 +126,16 @@ async function callPollinations(body: Record<string, unknown>): Promise<string> 
       res.status === 429 ||
       detail.includes("FREE_LIMIT") ||
       detail.includes("rate limit");
+    const badModel = detail.includes("Invalid model or alias");
     throw new AiProviderError(
       rateLimited
         ? "The AI provider is serving requests slowly right now. It will keep trying and finish shortly, or you can add a POLLINATIONS_API_KEY to raise the limit."
-        : "The AI provider could not complete that request. Try again shortly.",
-      rateLimited || res.status >= 500,
+        : badModel
+          ? "The AI provider is not accepting free requests at the moment. It keeps trying for a few minutes, and an API key (POLLINATIONS_API_KEY or OPENAI_API_KEY) removes the limit entirely."
+          : "The AI provider could not complete that request. Try again shortly.",
+      // A model route the provider cannot resolve is often a short-lived
+      // routing fault on their side, so it is worth another attempt.
+      rateLimited || badModel || res.status >= 500,
       parseRetryAfter(detail),
     );
   }
@@ -154,23 +162,32 @@ export async function generateText(options: AiOptions): Promise<string> {
     temperature: options.temperature ?? 0.7,
     max_tokens: options.maxTokens ?? 4096,
   };
-  if (options.schema) {
-    body.response_format = {
-      type: "json_schema",
-      json_schema: { name: "response", schema: options.schema, strict: false },
-    };
-  }
+
+  // Only OpenAI understands the strict JSON schema format. The free endpoint
+  // routes the same request to a model alias it cannot resolve and answers
+  // with an error, so there the schema is enforced by the prompt and by the
+  // shape check that follows.
+  const structured = process.env.OPENAI_API_KEY
+    ? {
+        response_format: {
+          type: "json_schema",
+          json_schema: { name: "response", schema: options.schema, strict: false },
+        },
+      }
+    : {};
 
   return enqueue(async () => {
-    let lastError: unknown;
+    let lastError: AiProviderError | undefined;
     for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
       try {
         if (process.env.OPENAI_API_KEY) {
-          return await callOpenAi(body);
+          return await callOpenAi(options.schema ? { ...body, ...structured } : body);
         }
+        // The free endpoint only accepts a model and messages: anything else
+        // sends it down a model route it cannot resolve.
         return await callPollinations({
-          ...body,
           model: process.env.POLLINATIONS_MODEL ?? DEFAULT_MODEL,
+          messages,
         });
       } catch (error) {
         // A dropped connection or a timeout is worth one more try.
@@ -187,6 +204,7 @@ export async function generateText(options: AiOptions): Promise<string> {
           error instanceof AiProviderError && error.retryAfterSeconds
             ? (error.retryAfterSeconds + 2) * 1000
             : 10000 * (attempt + 1);
+        options.onWait?.(Math.round(wait / 1000));
         await sleep(wait);
       }
     }
@@ -278,6 +296,7 @@ export async function generateJson<T>(options: AiOptions): Promise<T> {
         prompt: `Your previous reply did not match the schema. These paths were missing or the wrong shape: ${missing.slice(0, 20).join(", ")}.\n\nReturn the full JSON object again with every required key present and valid values, using exactly those key names.\n\nPrevious reply:\n${raw.slice(0, 9000)}`,
         temperature: 0,
         maxTokens: options.maxTokens ?? 4096,
+        onWait: options.onWait,
       });
       continue;
     }
@@ -289,6 +308,7 @@ export async function generateJson<T>(options: AiOptions): Promise<T> {
       prompt: `The following text was meant to be a single JSON object. Return it as valid JSON with the same keys and values. Keep every field complete and shorten long strings if needed.\n\n${raw.slice(0, 9000)}`,
       temperature: 0,
       maxTokens: options.maxTokens ?? 4096,
+      onWait: options.onWait,
     });
   }
 

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { emailProviderConfigured, getEmailOutcome } from "@/lib/email";
+import { emailProviderConfigured, getEmailOutcome, resetOrigin } from "@/lib/email";
 
 export const runtime = "nodejs";
 
@@ -57,11 +57,28 @@ export async function POST(request: Request) {
     );
   }
 
-  try {
-    await auth.api.requestPasswordReset({
-      body: { email, redirectTo: "/auth/reset-password" },
+  // The reset link has to come back to the domain the person is actually
+  // using. The configured public URL wins; otherwise the origin the request
+  // arrived on is used. A relative target is kept as the fallback so a
+  // deployment that does not expose a public host still works.
+  const origin = resetOrigin(request.headers);
+  const redirectTo = origin ? `${origin}/auth/reset-password` : "/auth/reset-password";
+
+  const startReset = async (target: string) =>
+    auth.api.requestPasswordReset({
+      body: { email, redirectTo: target },
       headers: request.headers,
     });
+
+  try {
+    try {
+      await startReset(redirectTo);
+    } catch (error) {
+      // better-auth refuses a redirect target it does not consider trusted.
+      // Falling back to a same-origin relative path keeps the reset working.
+      console.warn("[wealthos] absolute reset redirect refused, using a relative one", error);
+      await startReset("/auth/reset-password");
+    }
   } catch (error) {
     console.error("[wealthos] password reset request failed", error);
     return NextResponse.json(

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -36,7 +37,6 @@ import { CountUp } from "@/components/dashboard/count-up";
 import { Skeleton, SkeletonScreen } from "@/components/motion/ai-loader";
 import { ToolWorkspace } from "@/components/workspace/tool-workspace";
 import { ProgressBar, ProgressRing } from "@/components/dashboard/progress";
-import { CashFlowChart, MonthlyPerformanceChart } from "@/components/dashboard/finance-charts";
 import {
   ActivityFeed,
   GrowthTimeline,
@@ -49,6 +49,44 @@ import type {
   Projection,
   Target as TargetRow,
 } from "@/lib/finance-types";
+
+/**
+ * The charts carry the charting library, so they arrive only when the
+ * dashboard is opened. A quiet placeholder keeps the layout steady while
+ * they load.
+ */
+const CashFlowChart = dynamic(
+  () =>
+    import("@/components/dashboard/finance-charts").then(
+      (module) => module.CashFlowChart,
+    ),
+  { ssr: false, loading: () => <ChartSkeleton /> },
+);
+
+const MonthlyPerformanceChart = dynamic(
+  () =>
+    import("@/components/dashboard/finance-charts").then(
+      (module) => module.MonthlyPerformanceChart,
+    ),
+  { ssr: false, loading: () => <ChartSkeleton /> },
+);
+
+function ChartSkeleton() {
+  return (
+    <div
+      className="flex h-64 items-end gap-2 rounded-xl border border-border/70 bg-ice-50/40 p-4"
+      aria-hidden
+    >
+      {[38, 62, 46, 78, 54, 70, 44].map((height, index) => (
+        <div
+          key={index}
+          className="flex-1 rounded-t-md bg-gradient-to-t from-ice-100 to-ice-200/70"
+          style={{ height: `${height}%` }}
+        />
+      ))}
+    </div>
+  );
+}
 
 function monthLabel(month: string) {
   const [y, m] = month.split("-").map(Number);
@@ -272,7 +310,7 @@ export function WealthDashboard() {
   }
 
   const history = useMemo(() => insights?.history ?? [], [insights]);
-  /** Months that actually have entries — empty months are left out of the charts. */
+  /** Months that actually have entries, empty months are left out of the charts. */
   const chartHistory = useMemo(
     () => history.filter((point) => point.count > 0),
     [history],
@@ -317,7 +355,7 @@ export function WealthDashboard() {
         <CardContent className="space-y-3">
           <p className="text-sm text-muted-foreground">
             Sign in to record real revenue and expenses, set monthly targets and watch your
-            business grow. Everything here comes from entries you make — WEALTHOS never
+            business grow. Everything here comes from entries you make, WEALTHOS never
             invents your numbers.
           </p>
           <Button asChild className="rounded-lg">
@@ -433,7 +471,7 @@ export function WealthDashboard() {
                     <Label htmlFor="entryNote">Note (optional)</Label>
                     <Input
                       id="entryNote"
-                      placeholder="First sale — course"
+                      placeholder="First sale, course"
                       value={entryNote}
                       onChange={(e) => setEntryNote(e.target.value)}
                     />
@@ -457,7 +495,7 @@ export function WealthDashboard() {
     >
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-1.5 w-1.5 rounded-full bg-ice shadow-[0_0_8px_oklch(0.72_0.17_163/0.9)]" aria-hidden />
+          <span className="h-1.5 w-1.5 rounded-full bg-ice shadow-[0_0_8px_rgb(128_191_255/0.9)]" aria-hidden />
           Live · {insights?.totals.count ?? 0} entries
         </span>
         <span>
@@ -525,7 +563,7 @@ export function WealthDashboard() {
           tone="muted"
           hint={
             projections.length
-              ? "What you expect — not actual money"
+              ? "What you expect, not actual money"
               : "Add a projection to compare it with actuals"
           }
         />
@@ -572,7 +610,7 @@ export function WealthDashboard() {
                   tone={revenueProgress !== null && revenueProgress >= 100 ? "ice" : "silver"}
                 >
                   <span className="text-sm font-semibold tabular-nums">
-                    {revenueProgress === null ? "—" : `${Math.round(revenueProgress)}%`}
+                    {revenueProgress === null ? "Not set" : `${Math.round(revenueProgress)}%`}
                   </span>
                   <span className="text-[10px] tracking-wide text-muted-foreground uppercase">
                     Revenue
@@ -661,7 +699,7 @@ export function WealthDashboard() {
             <CardHeader>
               <CardTitle className="text-base">AI business insights</CardTitle>
               <p className="mt-1 text-sm text-muted-foreground">
-                Observations calculated from your recorded entries — no estimated or sample
+                Observations calculated from your recorded entries, no estimated or sample
                 numbers.
               </p>
             </CardHeader>
@@ -740,7 +778,7 @@ export function WealthDashboard() {
               <div>
                 <CardTitle className="text-base">Projections for this month</CardTitle>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  What you expect to earn and spend. These are estimates you set — they are never
+                  What you expect to earn and spend. These are estimates you set, they are never
                   counted as actual money.
                 </p>
               </div>
@@ -827,7 +865,7 @@ export function WealthDashboard() {
                     <li key={p.id} className="flex items-center justify-between gap-3 py-3">
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium">{p.category}</p>
-                        <p className="text-xs text-muted-foreground">Projection — estimate only</p>
+                        <p className="text-xs text-muted-foreground">Projection, estimate only</p>
                       </div>
                       <div className="flex items-center gap-3">
                         <Badge

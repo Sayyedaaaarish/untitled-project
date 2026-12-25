@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { and, eq, gte, lt } from "drizzle-orm";
 import {
@@ -96,7 +97,7 @@ const STEPS = [
   {
     step: "02",
     title: "Build",
-    body: "Turn the best idea into a plan, a brand, a pricing strategy and a landing page — all generated in minutes, not weeks.",
+    body: "Turn the best idea into a plan, a brand, a pricing strategy and a landing page, all generated in minutes, not weeks.",
   },
   {
     step: "03",
@@ -193,6 +194,20 @@ async function loadLiveFigures(userId: string): Promise<WealthPreviewData | null
   }
 }
 
+export const metadata: Metadata = {
+  title: "WEALTHOS | Build a business from your first idea",
+  description:
+    "WEALTHOS is an AI business operating system. Generate a business idea, build the plan, product, landing page and campaign, then track the money you actually make.",
+  alternates: { canonical: "/" },
+  openGraph: {
+    title: "WEALTHOS | Build a business from your first idea",
+    description:
+      "Generate a business idea, build the plan, product, landing page and campaign, then track the money you actually make.",
+    type: "website",
+    siteName: "WEALTHOS",
+  },
+};
+
 export default async function HomePage() {
   const user = await getSessionUser();
   const figures = user ? await loadLiveFigures(user.id) : null;
@@ -222,19 +237,6 @@ export default async function HomePage() {
         />
 
         <div aria-hidden className="cine-aurora -z-20" />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[46rem] opacity-80"
-        >
-          <HeroParticles />
-        </div>
-        <Parallax speed={0.06} className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[42rem]">
-          <LightTrail className="h-full w-full" />
-        </Parallax>
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-t from-background to-transparent"
-        />
 
         <div className="relative mx-auto max-w-7xl px-4 pb-24 pt-16 sm:px-6 sm:pt-24">
           <div className="text-center">
@@ -243,9 +245,9 @@ export default async function HomePage() {
               AI business operating system
             </Badge>
 
-            <KineticWordmark className="glow-heading text-gradient-ice block text-[2rem] font-semibold tracking-[0.16em] sm:text-5xl" />
+            <KineticWordmark className="glow-heading text-gradient-ice block text-[2rem] font-extrabold tracking-[0.18em] sm:text-5xl" />
 
-            <h1 className="glow-heading mx-auto mt-6 max-w-4xl text-balance text-[2.6rem] font-semibold leading-[1.03] tracking-[-0.035em] text-foreground sm:text-6xl lg:text-[4.2rem]">
+            <h1 className="glow-heading font-display mx-auto mt-6 max-w-4xl text-balance text-[2.6rem] font-semibold leading-[1.05] tracking-[-0.02em] text-foreground sm:text-6xl lg:text-[4.4rem]">
               {HEADLINE.map((word, index) => (
                 <span
                   key={`${word}-${index}`}
@@ -267,23 +269,23 @@ export default async function HomePage() {
               className="mx-auto mt-7 max-w-xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg"
               style={{ animation: "wealthos-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) 1s both" }}
             >
-              Eight connected studios that take an idea from a first thought to real money —
+              Eight connected studios that take an idea from a first thought to real money, 
               with a dashboard that only ever shows what you have actually recorded.
             </p>
 
             <div
-              className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row"
+              className="mx-auto mt-10 flex w-full flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-center"
               style={{ animation: "wealthos-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) 1.15s both" }}
             >
               <Magnetic className="w-full sm:w-auto">
                 <Button
                   asChild
                   size="lg"
-                  className="pressable-lift wealthos-sheen relative h-12 w-full overflow-hidden rounded-xl border border-white/70 bg-gradient-to-r from-[#80BFFF] to-[#A9DCFF] px-7 text-base font-semibold text-[#0B2B4A] shadow-[0_20px_45px_-22px_rgb(61_147_232/0.75)] transition-transform duration-300 hover:scale-[1.02] sm:w-auto"
+                  className="pressable-lift wealthos-sheen relative h-12 w-full overflow-hidden rounded-xl border border-white/70 bg-gradient-to-r from-[#80BFFF] to-[#A9DCFF] px-7 text-base font-semibold text-[#0B2B4A] shadow-[0_20px_45px_-22px_rgb(61_147_232/0.75)] transition-transform duration-300 hover:scale-[1.02] has-[>svg]:px-7 sm:w-auto"
                 >
-                  <Link href="/auth/sign-up">
+                  <Link href="/command-center">
                     Explore WEALTHOS
-                    <ArrowRight className="icon-nudge ml-2 h-4 w-4" aria-hidden />
+                    <ArrowRight className="icon-nudge h-4 w-4" aria-hidden />
                   </Link>
                 </Button>
               </Magnetic>
@@ -292,22 +294,12 @@ export default async function HomePage() {
                   asChild
                   size="lg"
                   variant="outline"
-                  className="pressable-lift h-12 w-full rounded-xl border-border bg-white/80 px-7 text-base text-foreground shadow-[0_18px_40px_-30px_rgb(16_24_40/0.5)] backdrop-blur transition-all duration-300 hover:border-ice/60 hover:bg-ice-50 hover:text-ice-900 sm:w-auto"
+                  className="pressable-lift h-12 w-full rounded-xl border-border bg-white px-7 text-base font-medium text-foreground shadow-[0_18px_40px_-30px_rgb(16_24_40/0.5)] backdrop-blur transition-all duration-300 hover:border-ice/50 hover:bg-ice-50 hover:text-ice-900 has-[>svg]:px-7 sm:w-auto"
                 >
-                  <Link href="/auth/sign-up">
-                    Explore WEALTHOS
+                  <Link href="#tools">
+                    Discover the Tools
                     <ArrowRight className="icon-nudge ml-2 h-4 w-4" aria-hidden />
                   </Link>
-                </Button>
-              </Magnetic>
-              <Magnetic className="w-full sm:w-auto">
-                <Button
-                  asChild
-                  size="lg"
-                  variant="outline"
-                  className="pressable-lift h-12 w-full rounded-xl border-border/80 bg-white px-7 text-base backdrop-blur transition-all duration-300 hover:border-ice/40 hover:bg-ice/10 hover:text-ice-900 sm:w-auto"
-                >
-                  <Link href="#tools">Discover the Tools</Link>
                 </Button>
               </Magnetic>
             </div>
@@ -345,7 +337,7 @@ export default async function HomePage() {
           ---------------------------------------------------------------- */}
       <section id="system" className="relative overflow-hidden border-y border-border bg-[#F1F5FA]/70">
         <Parallax speed={-0.08} className="pointer-events-none absolute inset-0 -z-10">
-          <div className="absolute inset-0 bg-[radial-gradient(48rem_26rem_at_50%_40%,oklch(0.72_0.17_163/0.14),transparent_70%)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(48rem_26rem_at_50%_40%,rgb(128_191_255/0.14),transparent_70%)]" />
           <div className="absolute inset-0 opacity-[0.35] [background-image:linear-gradient(to_right,rgba(255,255,255,0.045)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.045)_1px,transparent_1px)] [background-size:72px_72px] [mask-image:radial-gradient(60rem_30rem_at_50%_40%,black,transparent)]" />
         </Parallax>
 
@@ -356,12 +348,12 @@ export default async function HomePage() {
             </span>
           </div>
           <div className="absolute right-[10%] top-[32%] hidden lg:block">
-            <span className="rounded-full border border-border bg-ice-1000 px-4 py-1.5 text-xs text-muted-foreground backdrop-blur">
+            <span className="rounded-full border border-border bg-ice-100 px-4 py-1.5 text-xs text-muted-foreground backdrop-blur">
               Business plan
             </span>
           </div>
           <div className="absolute left-[14%] bottom-[14%] hidden lg:block">
-            <span className="rounded-full border border-border bg-ice-1000 px-4 py-1.5 text-xs text-muted-foreground backdrop-blur">
+            <span className="rounded-full border border-border bg-ice-100 px-4 py-1.5 text-xs text-muted-foreground backdrop-blur">
               Product
             </span>
           </div>
@@ -378,7 +370,7 @@ export default async function HomePage() {
               <Badge variant="outline" className="border-ice/30 text-ice-800">
                 One continuous system
               </Badge>
-              <h2 className="glow-heading mt-5 text-3xl font-semibold tracking-tight sm:text-4xl">
+              <h2 className="glow-heading font-display mt-5 text-3xl font-semibold tracking-tight sm:text-4xl">
                 Nothing gets lost between the idea and the first sale.
               </h2>
               <p className="mt-4 text-muted-foreground">
@@ -418,7 +410,7 @@ export default async function HomePage() {
       <section id="tools" className="relative overflow-hidden">
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(40rem_16rem_at_50%_-4rem,oklch(0.72_0.17_163/0.14),transparent_70%)]"
+          className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(40rem_16rem_at_50%_-4rem,rgb(128_191_255/0.14),transparent_70%)]"
         />
         <div className="relative mx-auto max-w-6xl px-4 py-24 sm:px-6">
           <Reveal>
@@ -426,7 +418,7 @@ export default async function HomePage() {
               <Badge variant="outline" className="border-ice/30 text-ice-800">
                 The toolkit
               </Badge>
-              <h2 className="glow-heading mt-5 text-3xl font-semibold tracking-tight sm:text-4xl">
+              <h2 className="glow-heading font-display mt-5 text-3xl font-semibold tracking-tight sm:text-4xl">
                 Eight tools. One business.
               </h2>
               <p className="mt-4 text-muted-foreground">
@@ -474,7 +466,7 @@ export default async function HomePage() {
           ---------------------------------------------------------------- */}
       <section id="dashboard" className="relative overflow-hidden border-y border-border bg-[#F1F5FA]/70">
         <Parallax speed={-0.05} className="pointer-events-none absolute inset-0 -z-10">
-          <div className="absolute inset-0 bg-[radial-gradient(44rem_22rem_at_70%_30%,oklch(0.72_0.17_163/0.13),transparent_70%)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(44rem_22rem_at_70%_30%,rgb(128_191_255/0.13),transparent_70%)]" />
         </Parallax>
 
         <div className="relative mx-auto max-w-6xl px-4 py-24 sm:px-6">
@@ -485,7 +477,7 @@ export default async function HomePage() {
                   <LayoutDashboard className="mr-1.5 h-3.5 w-3.5" aria-hidden />
                   Wealth dashboard
                 </Badge>
-                <h2 className="glow-heading mt-5 text-3xl font-semibold tracking-tight sm:text-4xl">
+                <h2 className="glow-heading font-display mt-5 text-3xl font-semibold tracking-tight sm:text-4xl">
                   Know exactly where your business stands
                 </h2>
                 <p className="mt-4 text-muted-foreground">
@@ -528,7 +520,7 @@ export default async function HomePage() {
       <section className="relative overflow-hidden">
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(52rem_26rem_at_50%_50%,oklch(0.72_0.17_163/0.1),transparent_70%)]"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(52rem_26rem_at_50%_50%,rgb(128_191_255/0.1),transparent_70%)]"
         />
         <div className="relative mx-auto max-w-6xl px-4 py-24 sm:px-6">
           <Reveal>
@@ -536,7 +528,7 @@ export default async function HomePage() {
               <Badge variant="outline" className="border-ice/30 text-ice-800">
                 Command center
               </Badge>
-              <h2 className="glow-heading mt-5 text-3xl font-semibold tracking-tight sm:text-4xl">
+              <h2 className="glow-heading font-display mt-5 text-3xl font-semibold tracking-tight sm:text-4xl">
                 One system, wired end to end
               </h2>
               <p className="mt-4 text-muted-foreground">
@@ -549,6 +541,15 @@ export default async function HomePage() {
           <div className="mt-14">
             <CommandCenter />
           </div>
+
+          <div className="mt-10 flex justify-center">
+            <Button asChild variant="outline" className="pressable-lift rounded-lg">
+              <Link href="/command-center">
+                Open your command center
+                <ArrowRight className="h-4 w-4" aria-hidden />
+              </Link>
+            </Button>
+          </div>
         </div>
       </section>
 
@@ -558,7 +559,7 @@ export default async function HomePage() {
       <section className="relative overflow-hidden border-t border-border bg-[#F1F5FA]/60">
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(46rem_18rem_at_50%_120%,oklch(0.72_0.17_163/0.16),transparent_70%)]"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(46rem_18rem_at_50%_120%,rgb(128_191_255/0.16),transparent_70%)]"
         />
         <Parallax speed={0.05} className="pointer-events-none absolute inset-0 -z-10">
           <LightTrail className="h-full w-full rotate-180 opacity-70" />
@@ -567,12 +568,12 @@ export default async function HomePage() {
         <div className="relative mx-auto max-w-6xl px-4 py-28 sm:px-6">
           <Reveal>
             <div className="mx-auto max-w-2xl text-center">
-              <h2 className="glow-heading text-3xl font-semibold tracking-tight sm:text-4xl">
+              <h2 className="glow-heading font-display text-3xl font-semibold tracking-tight sm:text-4xl">
                 Start with what you already have
               </h2>
               <p className="mt-4 text-muted-foreground">
                 Everything you need to discover opportunities, build businesses, and create
-                lasting wealth — all in one platform. No capital needed. No team. Pick an idea
+                lasting wealth, all in one platform. No capital needed. No team. Pick an idea
                 that fits your week, build it with the studios, and track the money as it
                 lands.
               </p>
@@ -601,7 +602,7 @@ export default async function HomePage() {
                 </Magnetic>
               </div>
 
-              <p className="mt-10 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+              <p className="font-display mt-10 text-2xl font-semibold italic tracking-tight text-foreground sm:text-3xl">
                 Your Ideas. Your Empire. Your Future.
               </p>
             </div>

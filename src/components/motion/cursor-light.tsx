@@ -25,13 +25,25 @@ export function CursorLight() {
     const node = ref.current;
     if (!node) return;
 
+    // The loop only runs while the light is still catching up with the
+    // pointer. Once it has arrived it stops, and the next pointer move
+    // starts it again, an idle page costs nothing.
+    let animating = false;
+
     const paint = () => {
       const next = current.current;
       const goal = target.current;
-      next.x += (goal.x - next.x) * 0.12;
-      next.y += (goal.y - next.y) * 0.12;
+      const dx = goal.x - next.x;
+      const dy = goal.y - next.y;
+      next.x += dx * 0.16;
+      next.y += dy * 0.16;
       node.style.setProperty("--cursor-x", `${next.x}px`);
       node.style.setProperty("--cursor-y", `${next.y}px`);
+      if (Math.abs(dx) < 0.3 && Math.abs(dy) < 0.3) {
+        animating = false;
+        frame.current = null;
+        return;
+      }
       frame.current = requestAnimationFrame(paint);
     };
 
@@ -42,6 +54,10 @@ export function CursorLight() {
         current.current = { x: event.clientX, y: event.clientY };
         node.classList.add("cursor-light-visible");
       }
+      if (!animating) {
+        animating = true;
+        frame.current = requestAnimationFrame(paint);
+      }
     };
 
     const onLeave = () => {
@@ -51,7 +67,6 @@ export function CursorLight() {
 
     window.addEventListener("pointermove", onMove, { passive: true });
     document.addEventListener("pointerleave", onLeave);
-    frame.current = requestAnimationFrame(paint);
 
     return () => {
       window.removeEventListener("pointermove", onMove);

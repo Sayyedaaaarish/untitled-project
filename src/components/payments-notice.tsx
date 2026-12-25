@@ -32,7 +32,7 @@ export function PaymentsNotice() {
     <p className="rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-sm text-amber-100">
       <CircleAlert className="mr-2 inline h-4 w-4 align-text-bottom" aria-hidden />
       Payments are not enabled on this deployment yet. Connect Razorpay in the workspace to
-      activate checkout — until then the Free plan works fully and no card is ever charged.
+      activate checkout, until then the Free plan works fully and no card is ever charged.
     </p>
   );
 }

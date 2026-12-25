@@ -212,8 +212,8 @@ export const usageCounters = pgTable(
 /**
  * Beta onboarding answers. One row per user.
  *
- * A row exists as soon as a new account starts onboarding — even if the
- * person skipped the flow — so the welcome flow is only ever shown once.
+ * A row exists as soon as a new account starts onboarding, even if the
+ * person skipped the flow, so the welcome flow is only ever shown once.
  * `skippedAt` marks a run that was dismissed, `tourCompletedAt` marks a run
  * that reached the walkthrough.
  */

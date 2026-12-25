@@ -43,13 +43,13 @@ export function ForgotPasswordForm({ emailConfigured }: { emailConfigured: boole
     return (
       <Card className="surface">
         <CardHeader>
-          <CardTitle className="text-xl">Reset your password</CardTitle>
+          <CardTitle className="font-display text-2xl font-semibold">Reset your password</CardTitle>
           <CardDescription>
             Password reset needs an email provider before it can deliver links.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex items-start gap-2 rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-sm text-amber-100">
+          <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-50 px-3 py-2 text-sm text-amber-900">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
             <p>
               No email provider is connected to this deployment, so reset links cannot be
@@ -68,7 +68,7 @@ export function ForgotPasswordForm({ emailConfigured }: { emailConfigured: boole
     return (
       <Card className="surface">
         <CardHeader>
-          <CardTitle className="text-xl">Check your inbox</CardTitle>
+          <CardTitle className="font-display text-2xl font-semibold">Check your inbox</CardTitle>
           <CardDescription>
             If an account exists for {email}, a password reset link is on its way. The link
             expires in one hour.
@@ -90,7 +90,7 @@ export function ForgotPasswordForm({ emailConfigured }: { emailConfigured: boole
   return (
     <Card className="surface">
       <CardHeader>
-        <CardTitle className="text-xl">Reset your password</CardTitle>
+        <CardTitle className="font-display text-2xl font-semibold">Reset your password</CardTitle>
         <CardDescription>We will email you a link to choose a new password.</CardDescription>
       </CardHeader>
       <CardContent>

@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   Megaphone,
   MessageSquare,
+  Orbit,
   Package,
   ShieldCheck,
   Sparkles,
@@ -19,6 +20,7 @@ import { useSession } from "@/lib/auth-client";
 
 export const NAV_ITEMS = [
   { href: "/pricing", label: "Pricing", icon: Package, requiresAuth: false },
+  { href: "/command-center", label: "Command Center", icon: Orbit, requiresAuth: true },
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, requiresAuth: true },
   { href: "/ideas", label: "Idea Generator", icon: Sparkles, requiresAuth: true },
   { href: "/builder", label: "Business Builder", icon: FileText, requiresAuth: true },

@@ -10,7 +10,7 @@ export function HeroVisual() {
     <div className="relative mx-auto w-full max-w-lg lg:max-w-none">
       <div
         aria-hidden
-        className="absolute -inset-10 -z-10 rounded-[3rem] bg-[radial-gradient(28rem_18rem_at_50%_35%,oklch(0.72_0.17_163/0.18),transparent_70%)] blur-2xl"
+        className="absolute -inset-10 -z-10 rounded-[3rem] bg-[radial-gradient(28rem_18rem_at_50%_35%,rgb(128_191_255/0.18),transparent_70%)] blur-2xl"
       />
       <div className="surface relative overflow-hidden rounded-2xl p-5 shadow-[0_30px_80px_-40px_rgba(0,0,0,0.9)]">
         <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
@@ -50,7 +50,7 @@ export function HeroVisual() {
           </defs>
 
           {/* grid */}
-          <g stroke="oklch(1 0 0 / 8%)" strokeWidth="1">
+          <g stroke="rgb(255 255 255 / 0.08)" strokeWidth="1">
             {[30, 70, 110, 150, 190].map((y) => (
               <line key={y} x1="0" y1={y} x2="420" y2={y} />
             ))}
@@ -60,7 +60,7 @@ export function HeroVisual() {
           </g>
 
           {/* connections between the systems */}
-          <g stroke="oklch(0.72 0.17 163 / 35%)" strokeWidth="1" strokeDasharray="4 6">
+          <g stroke="rgb(128 191 255 / 0.35)" strokeWidth="1" strokeDasharray="4 6">
             <path className="wealthos-dash" d="M60 150 L140 118 L215 126 L300 78 L375 42" />
           </g>
 
@@ -91,7 +91,7 @@ export function HeroVisual() {
             { x: 375, y: 42, r: 5 },
           ].map((node, index) => (
             <g key={`${node.x}-${node.y}`} className="wealthos-node" style={{ animationDelay: `${index * 220}ms` }}>
-              <circle cx={node.x} cy={node.y} r={node.r + 7} fill="oklch(0.72 0.17 163 / 14%)" />
+              <circle cx={node.x} cy={node.y} r={node.r + 7} fill="rgb(128 191 255 / 0.14)" />
               <circle cx={node.x} cy={node.y} r={node.r} fill="rgb(166 219 255)" />
             </g>
           ))}

@@ -88,7 +88,7 @@ export function LearningCenter() {
     <ToolWorkspace
       tool="learning"
       title="Learning Center"
-      description="Short, practical lessons on building a business from scratch. Work through them in any order — your progress is saved to your account."
+      description="Short, practical lessons on building a business from scratch. Work through them in any order, your progress is saved to your account."
       status={loaded ? (completed.length ? "done" : "idle") : "running"}
     >
       <Card className="surface">
@@ -105,7 +105,7 @@ export function LearningCenter() {
             <div className="w-full max-w-xs">
               <Progress value={loaded ? progress : 0} aria-label="Course completion" />
               <p className="mt-1.5 text-right text-xs text-muted-foreground">
-                {loaded ? `${progress}%` : "—"}
+                {loaded ? `${progress}%` : "Not yet"}
               </p>
             </div>
           </div>

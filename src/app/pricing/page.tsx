@@ -8,7 +8,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { livePaymentsEnabled } from "@/lib/payments";
 
 export const metadata: Metadata = {
-  title: "Pricing — WEALTHOS",
+  title: "Pricing | WEALTHOS",
   description: "Free and Pro plans for WEALTHOS.",
 };
 
@@ -18,7 +18,7 @@ export default function PricingPage() {
       <SiteHeader />
       <main className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
         <div className="mx-auto max-w-2xl text-center">
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+          <h1 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">
             Start free. Upgrade when it pays.
           </h1>
           <p className="mt-4 text-muted-foreground">

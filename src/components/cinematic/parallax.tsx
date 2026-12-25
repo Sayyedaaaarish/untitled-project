@@ -18,6 +18,42 @@ type Layer = {
 const layers = new Set<Layer>();
 let frame = 0;
 let ticking = false;
+let listening = false;
+let observer: ResizeObserver | null = null;
+
+/**
+ * One scroll listener for the whole page, no matter how many layers there are.
+ */
+function onScroll() {
+  schedule();
+}
+
+function remeasureAll() {
+  for (const layer of layers) {
+    const next = measure(layer.el);
+    layer.baseTop = next.top;
+    layer.baseLeft = next.left;
+  }
+  schedule();
+}
+
+function startListening() {
+  if (listening) return;
+  listening = true;
+  window.addEventListener("scroll", onScroll, { passive: true });
+  // Late-loading content moves the layers, so their base position is
+  // re-read whenever the page height changes.
+  observer = new ResizeObserver(remeasureAll);
+  observer.observe(document.body);
+}
+
+function stopListening() {
+  if (!listening) return;
+  listening = false;
+  window.removeEventListener("scroll", onScroll);
+  observer?.disconnect();
+  observer = null;
+}
 
 function measure(el: HTMLElement) {
   const previous = el.style.translate;
@@ -41,8 +77,6 @@ function render() {
     const x = (layer.baseLeft - window.scrollX - width / 2) * layer.speedX;
     layer.el.style.translate = `${x.toFixed(2)}px ${y.toFixed(2)}px`;
   }
-
-  if (layers.size > 0) frame = requestAnimationFrame(render);
 }
 
 function schedule() {
@@ -84,6 +118,7 @@ export function Parallax({
     layer.baseLeft = position.left;
 
     layers.add(layer);
+    startListening();
     schedule();
 
     const onResize = () => {
@@ -93,14 +128,11 @@ export function Parallax({
       schedule();
     };
 
-    const onScroll = () => schedule();
-
-    window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize);
 
     return () => {
       layers.delete(layer);
-      window.removeEventListener("scroll", onScroll);
+      if (layers.size === 0) stopListening();
       window.removeEventListener("resize", onResize);
       el.style.translate = "";
     };

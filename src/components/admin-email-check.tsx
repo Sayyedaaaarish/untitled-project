@@ -26,12 +26,15 @@ export function AdminEmailCheck({ defaultTo }: { defaultTo: string }) {
         body: JSON.stringify({ to }),
       });
       const data = (await res.json().catch(() => null)) as
-        | { ok?: boolean; error?: string; provider?: string }
+        | { ok?: boolean; error?: string; hint?: string; provider?: string }
         | null;
       if (!res.ok || !data?.ok) {
         setResult({
           ok: false,
-          message: data?.error ?? "The email could not be sent. Check the provider settings.",
+          message:
+            data?.hint ??
+            data?.error ??
+            "The email could not be sent. Check the provider settings.",
         });
         return;
       }

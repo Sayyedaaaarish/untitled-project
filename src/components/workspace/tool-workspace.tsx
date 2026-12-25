@@ -138,7 +138,7 @@ export function ToolWorkspace({
             </span>
             <div className="min-w-0">
               <p className="ws-kicker">{identity.kicker}</p>
-              <h1 className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl">
+              <h1 className="font-display mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
                 {title}
               </h1>
               <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-muted-foreground">

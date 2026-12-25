@@ -39,6 +39,33 @@ export function HeroParticles() {
     let visible = true;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
+    // The glow is the same for every particle, so it is drawn once into an
+    // offscreen canvas and stamped from there. Creating a gradient per
+    // particle per frame was the single most expensive thing on the page.
+    const sprite = document.createElement("canvas");
+    const spriteContext = sprite.getContext("2d");
+    const spriteRadius = 24;
+
+    const buildSprite = () => {
+      const size = spriteRadius * 2;
+      sprite.width = size;
+      sprite.height = size;
+      if (!spriteContext) return;
+      const gradient = spriteContext.createRadialGradient(
+        spriteRadius,
+        spriteRadius,
+        0,
+        spriteRadius,
+        spriteRadius,
+        spriteRadius,
+      );
+      gradient.addColorStop(0, "rgba(128, 191, 255, 1)");
+      gradient.addColorStop(1, "rgba(128, 191, 255, 0)");
+      spriteContext.clearRect(0, 0, size, size);
+      spriteContext.fillStyle = gradient;
+      spriteContext.fillRect(0, 0, size, size);
+    };
+
     const build = () => {
       const rect = canvas.getBoundingClientRect();
       width = rect.width;
@@ -48,7 +75,7 @@ export function HeroParticles() {
       context.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       // Fewer, calmer particles on small screens.
-      const count = Math.round(Math.min(64, Math.max(24, (width * height) / 26000)));
+      const count = Math.round(Math.min(48, Math.max(20, (width * height) / 30000)));
       particles = Array.from({ length: count }, () => ({
         x: Math.random() * width,
         y: Math.random() * height,
@@ -60,9 +87,19 @@ export function HeroParticles() {
       }));
     };
 
+    let lastFrame = 0;
+
     const draw = (time: number) => {
       if (!running) return;
+      // The field drifts slowly, so half the frame rate is plenty and leaves
+      // the main thread free for the rest of the page.
+      if (time - lastFrame < 33) {
+        frame = requestAnimationFrame(draw);
+        return;
+      }
+      lastFrame = time;
       context.clearRect(0, 0, width, height);
+      context.globalAlpha = 1;
 
       for (const particle of particles) {
         particle.x += particle.vx;
@@ -77,20 +114,19 @@ export function HeroParticles() {
         if (particle.x > width + 10) particle.x = -10;
 
         const pulse = particle.a * (0.65 + 0.35 * Math.sin(particle.twinkle));
-        const glow = context.createRadialGradient(
-          particle.x,
-          particle.y,
-          0,
-          particle.x,
-          particle.y,
-          particle.r * 6,
-        );
-        glow.addColorStop(0, `rgba(128, 191, 255, ${pulse})`);
-        glow.addColorStop(1, "rgba(128, 191, 255, 0)");
-        context.fillStyle = glow;
-        context.beginPath();
-        context.arc(particle.x, particle.y, particle.r * 6, 0, Math.PI * 2);
-        context.fill();
+        const glowSize = particle.r * 6;
+
+        if (spriteContext) {
+          context.globalAlpha = pulse;
+          context.drawImage(
+            sprite,
+            particle.x - glowSize,
+            particle.y - glowSize,
+            glowSize * 2,
+            glowSize * 2,
+          );
+          context.globalAlpha = 1;
+        }
 
         context.fillStyle = `rgba(120, 156, 205, ${pulse * 0.75})`;
         context.beginPath();
@@ -101,8 +137,8 @@ export function HeroParticles() {
       frame = requestAnimationFrame(draw);
     };
 
+    buildSprite();
     build();
-    frame = requestAnimationFrame(draw);
 
     const onResize = () => build();
     window.addEventListener("resize", onResize);

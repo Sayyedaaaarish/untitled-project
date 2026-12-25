@@ -30,7 +30,7 @@ export async function POST(request: Request) {
       return ok(
         {
           error:
-            "Real checkout is not enabled on this deployment. Pro is coming soon — use the simulated TEST checkout for development testing.",
+            "Real checkout is not enabled on this deployment. Pro is coming soon, use the simulated TEST checkout for development testing.",
         },
         { status: 503 },
       );

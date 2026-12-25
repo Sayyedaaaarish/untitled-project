@@ -5,7 +5,7 @@ import { normalizeLandingPage } from "@/lib/landing-page";
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const site = await getPublishedSite(slug);
-  if (!site) return { title: "Not found — WEALTHOS" };
+  if (!site) return { title: "Not found | WEALTHOS" };
   const page = normalizeLandingPage(site.content);
   return {
     title: page.pageTitle || site.title,

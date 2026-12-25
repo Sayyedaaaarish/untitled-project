@@ -4,7 +4,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy — WEALTHOS",
+  title: "Privacy Policy | WEALTHOS",
   description: "What WEALTHOS collects, why, and how to reach us.",
 };
 
@@ -77,7 +77,7 @@ export default function PrivacyPage() {
       <SiteHeader />
       <main className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
         <div className="space-y-3">
-          <h1 className="text-3xl font-semibold tracking-tight">Privacy policy</h1>
+          <h1 className="font-display text-4xl font-semibold tracking-tight">Privacy policy</h1>
           <p className="text-sm text-muted-foreground">Last updated: 12 December 2026</p>
           <p className="text-muted-foreground">
             This policy explains how the WEALTHOS private beta handles your information.

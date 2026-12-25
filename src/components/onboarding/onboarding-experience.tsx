@@ -91,7 +91,7 @@ const INTRO_BEATS = [
   {
     kicker: "One workspace",
     title: "Eight tools, one plan",
-    body: "Idea, plan, product, page, campaign, numbers, lessons and an assistant — all in the same place, all moving together.",
+    body: "Idea, plan, product, page, campaign, numbers, lessons and an assistant, all in the same place, all moving together.",
   },
   {
     kicker: "Real numbers",
@@ -498,7 +498,7 @@ function WelcomeStep({
           onClick={onSkip}
           className="link-wipe text-sm text-muted-foreground transition-colors hover:text-foreground"
         >
-          Skip for now — I will do this later
+          Skip for now, I will do this later
         </button>
       </motion.div>
     </section>
@@ -598,7 +598,7 @@ function ProfileStep({
           id="founderName"
           value={founderName}
           onChange={(event) => setFounderName(event.target.value)}
-          placeholder="Zestful Kitchen — weekly meal kits for busy parents"
+          placeholder="Zestful Kitchen, weekly meal kits for busy parents"
           autoComplete="off"
         />
       </div>
@@ -686,7 +686,7 @@ function ExperienceStep({
         }
       />
       <p className="text-xs text-muted-foreground">
-        Skipping this is fine — press Continue without choosing.
+        Skipping this is fine, press Continue without choosing.
       </p>
     </section>
   );

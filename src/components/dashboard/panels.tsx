@@ -54,7 +54,7 @@ export function GrowthTimeline({ items }: { items: TimelineItem[] }) {
             <span
               className={`absolute -left-6 top-1 flex h-[15px] w-[15px] items-center justify-center rounded-full border ${
                 isLatest
-                  ? "border-ice/70 bg-ice/25 shadow-[0_0_14px_oklch(0.72_0.17_163/0.6)]"
+                  ? "border-ice/70 bg-ice/25 shadow-[0_0_14px_rgb(128_191_255/0.6)]"
                   : "border-border bg-white"
               }`}
               aria-hidden
@@ -153,7 +153,7 @@ export function MonthlyPerformance({ history }: { history: HistoryPoint[] }) {
           return (
             <li
               key={month.month}
-              className="animate-rise rounded-lg border border-border/70 bg-white/70 p-3 transition-all duration-300 hover:border-ice/30 hover:bg-white/[0.045]"
+              className="animate-rise rounded-lg border border-border/70 bg-white/70 p-3 transition-all duration-300 hover:border-ice/40 hover:bg-ice-50"
               style={{ animationDelay: `${index * 60}ms` }}
             >
               <div className="flex items-center justify-between gap-2">
@@ -239,7 +239,7 @@ export function InsightsPanel({
           type="button"
           onClick={onAskAi}
           disabled={aiPending}
-          className="flex items-center gap-2 rounded-full border border-ice/40 bg-ice/10 px-3 py-1.5 text-xs text-ice-900 transition-all duration-300 hover:bg-ice/20 disabled:opacity-60"
+          className="flex items-center gap-2 rounded-lg border border-ice/40 bg-ice/10 px-3 py-1.5 text-xs text-ice-900 transition-all duration-300 hover:bg-ice/20 disabled:opacity-60"
         >
           {aiPending ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />

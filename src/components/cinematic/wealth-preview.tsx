@@ -36,7 +36,7 @@ export function WealthPreview({ data, signedIn }: { data: WealthPreviewData | nu
       >
         <div
           aria-hidden
-          className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-[radial-gradient(circle,oklch(0.72_0.17_163/0.14),transparent_70%)]"
+          className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-[radial-gradient(circle,rgb(128_191_255/0.14),transparent_70%)]"
         />
         <div className="relative">
           <span className="inline-flex items-center gap-2 rounded-full border border-ice/25 bg-ice/10 px-3 py-1 text-[11px] uppercase tracking-[0.18em] text-ice-800">
@@ -45,7 +45,7 @@ export function WealthPreview({ data, signedIn }: { data: WealthPreviewData | nu
           </span>
           <p className="mt-5 max-w-md text-sm leading-relaxed text-muted-foreground">
             This panel is wired to your own ledger. Sign in and record real revenue and
-            expenses — the charts below fill themselves with your numbers, never with
+            expenses, the charts below fill themselves with your numbers, never with
             sample data.
           </p>
 
@@ -93,7 +93,7 @@ export function WealthPreview({ data, signedIn }: { data: WealthPreviewData | nu
     <div ref={ref as never} className="surface card-glow relative overflow-hidden rounded-2xl p-6 sm:p-8">
       <div
         aria-hidden
-        className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-[radial-gradient(circle,oklch(0.72_0.17_163/0.14),transparent_70%)]"
+        className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-[radial-gradient(circle,rgb(128_191_255/0.14),transparent_70%)]"
       />
 
       <div className="relative">
@@ -130,7 +130,7 @@ export function WealthPreview({ data, signedIn }: { data: WealthPreviewData | nu
               {target > 0 ? "Progress against your monthly revenue target" : "No monthly target set"}
             </p>
             <p className="text-xs tabular-nums text-ice-800">
-              {target > 0 ? `${Math.round(attainment)}%` : "—"}
+              {target > 0 ? `${Math.round(attainment)}%` : "Not set"}
             </p>
           </div>
           <div className="mt-2">

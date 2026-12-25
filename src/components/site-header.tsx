@@ -32,7 +32,7 @@ export function SiteHeader() {
           <span className="grid h-8 w-8 place-items-center rounded-lg bg-ice/15 ring-1 ring-ice/30 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6">
             <Sparkles className="h-4 w-4 text-ice-700" aria-hidden />
           </span>
-          <span className="text-sm font-semibold tracking-[0.2em] text-foreground">
+          <span className="text-sm font-extrabold tracking-[0.24em] text-foreground">
             WEALTHOS
           </span>
         </Link>
@@ -59,7 +59,7 @@ export function SiteHeader() {
                 <span className="grid h-8 w-8 place-items-center rounded-lg bg-ice/15 ring-1 ring-ice/30">
                   <Sparkles className="h-4 w-4 text-ice-700" aria-hidden />
                 </span>
-                <span className="text-sm font-semibold tracking-[0.2em]">WEALTHOS</span>
+                <span className="text-sm font-extrabold tracking-[0.24em]">WEALTHOS</span>
               </div>
               <div className="p-3">
                 <AppNav onNavigate={() => setOpen(false)} />

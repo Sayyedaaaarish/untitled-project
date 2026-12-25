@@ -4,7 +4,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 
 export const metadata: Metadata = {
-  title: "Contact — WEALTHOS",
+  title: "Contact | WEALTHOS",
   description: "Contact the WEALTHOS beta team.",
 };
 
@@ -14,9 +14,9 @@ export default function ContactPage() {
       <SiteHeader />
       <main className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
         <div className="space-y-3">
-          <h1 className="text-3xl font-semibold tracking-tight">Contact us</h1>
+          <h1 className="font-display text-4xl font-semibold tracking-tight">Contact us</h1>
           <p className="text-muted-foreground">
-            Questions about your account, the private beta, or how WEALTHOS handles your data —
+            Questions about your account, the private beta, or how WEALTHOS handles your data, 
             send a message and the team will reply to the address you give us.
           </p>
         </div>

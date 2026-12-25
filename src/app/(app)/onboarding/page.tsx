@@ -4,7 +4,7 @@ import { getOnboardingProfile } from "@/lib/onboarding";
 import { OnboardingExperience } from "@/components/onboarding/onboarding-experience";
 
 export const metadata: Metadata = {
-  title: "Welcome — WEALTHOS",
+  title: "Welcome | WEALTHOS",
   description: "Set up your WEALTHOS workspace in a few quick steps.",
 };
 

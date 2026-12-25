@@ -68,7 +68,7 @@ export function WebsiteBuilder() {
     <ToolWorkspace
       tool="websites"
       title="Website Builder"
-      description="Describe the offer and get a landing page: headline, sections, FAQs and design direction — then publish it to a live URL you can share."
+      description="Describe the offer and get a landing page: headline, sections, FAQs and design direction, then publish it to a live URL you can share."
       status={
         task.status === "running"
           ? "running"

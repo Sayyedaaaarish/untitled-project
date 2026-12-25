@@ -8,7 +8,7 @@ import { requireUserPage } from "@/lib/session";
 import { getOnboardingProfile } from "@/lib/onboarding";
 
 export const metadata: Metadata = {
-  title: "Profile — WEALTHOS",
+  title: "Profile | WEALTHOS",
   description: "Update your WEALTHOS profile.",
 };
 

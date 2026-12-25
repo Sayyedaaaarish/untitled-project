@@ -30,7 +30,7 @@ export function SiteFooter() {
           </Link>
         </nav>
         <p className="text-xs text-muted-foreground/80">
-          Private beta. Payments are simulated — no real charges are made during the beta.
+          Private beta. Payments are simulated, no real charges are made during the beta.
         </p>
       </div>
     </footer>

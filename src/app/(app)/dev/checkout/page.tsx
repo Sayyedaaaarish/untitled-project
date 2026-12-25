@@ -5,14 +5,22 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PRODUCTS } from "@/lib/products";
 import { paymentModeSummary, simulatedCheckoutEnabled } from "@/lib/payments";
 import { requireSessionPage } from "@/lib/session";
+import { getAdminUser } from "@/lib/admin";
 
 export const metadata: Metadata = {
-  title: "Simulated Checkout (TEST) — WEALTHOS",
+  title: "Simulated Checkout (TEST) | WEALTHOS",
   description: "Development-only simulated checkout. No real payment is ever processed.",
 };
 
 export default async function SimulatedCheckoutPage() {
   await requireSessionPage("/dev/checkout");
+
+  // The page exposes deployment and payment configuration, so it is limited
+  // to administrators. Everyone else gets a plain not found.
+  const admin = await getAdminUser();
+  if (!admin) {
+    notFound();
+  }
 
   if (!simulatedCheckoutEnabled()) {
     notFound();

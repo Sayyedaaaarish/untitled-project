@@ -46,42 +46,59 @@ export function aiStreamResponse(
 ): Response {
   const encoder = new TextEncoder();
 
-  const stream = new ReadableStream<Uint8Array>({
-    async start(controller) {
-      let closed = false;
+  // A TransformStream is used rather than a bare ReadableStream: the route
+  // handler returns long before the model answers, and writes that happen
+  // after the response has been handed over are only guaranteed to reach the
+  // browser through the transform's own queue.
+  const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
+  const streamWriter = writable.getWriter();
 
-      const send = (event: AiStreamEvent) => {
-        if (closed) return;
-        controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
-      };
+  let finished = false;
+  let pending: Promise<unknown> = Promise.resolve();
 
-      const writer: AiStreamWriter = {
-        stage: (id, label, status) => send({ type: "stage", id, label, status }),
-        result: (data) => {
-          if (closed) return;
-          closed = true;
-          send({ type: "result", data });
-          controller.close();
-        },
-        error: (message, code) => {
-          if (closed) return;
-          closed = true;
-          send({ type: "error", message, code });
-          controller.close();
-        },
-      };
+  const write = (event: AiStreamEvent) => {
+    pending = pending
+      .then(() =>
+        streamWriter.write(encoder.encode(`${JSON.stringify(event)}\n`)),
+      )
+      .catch(() => undefined);
+  };
 
-      try {
-        const data = await run(writer);
-        if (!closed) writer.result(data);
-      } catch (error) {
-        const described = describeAiError(error);
-        writer.error(described.message, described.code);
-      }
+  const writer: AiStreamWriter = {
+    stage: (id, label, status) => {
+      if (finished) return;
+      write({ type: "stage", id, label, status });
     },
-  });
+    result: (data) => {
+      if (finished) return;
+      finished = true;
+      write({ type: "result", data });
+    },
+    error: (message, code) => {
+      if (finished) return;
+      finished = true;
+      write({ type: "error", message, code });
+    },
+  };
 
-  return new Response(stream, {
+  (async () => {
+    try {
+      const data = await run(writer);
+      if (!finished) writer.result(data);
+    } catch (error) {
+      const described = describeAiError(error);
+      writer.error(described.message, described.code);
+    } finally {
+      await pending;
+      try {
+        await streamWriter.close();
+      } catch {
+        /* the client already went away */
+      }
+    }
+  })();
+
+  return new Response(readable, {
     headers: {
       "Content-Type": "application/x-ndjson; charset=utf-8",
       "Cache-Control": "no-store, no-transform",

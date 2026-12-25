@@ -14,6 +14,9 @@ export function ResetPasswordForm() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const token = searchParams.get("token") ?? "";
+  // better-auth sends the person back here with ?error=INVALID_TOKEN when the
+  // link has already been used or has expired.
+  const linkError = searchParams.get("error");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
@@ -45,18 +48,19 @@ export function ResetPasswordForm() {
     router.push("/auth/sign-in");
   }
 
-  if (!token) {
+  if (!token || linkError) {
     return (
       <Card className="surface">
         <CardHeader>
           <CardTitle className="text-xl">This reset link is not valid</CardTitle>
           <CardDescription>
-            The link is missing its security token. Request a new one and use the most recent
-            email.
+            {linkError
+              ? "This link has already been used, or it has expired. Request a new one and use the most recent email."
+              : "The link is missing its security token. Request a new one and use the most recent email."}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex items-start gap-2 rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-sm text-amber-100">
+          <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-50 px-3 py-2 text-sm text-amber-900">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
             <p>Reset links expire one hour after they are sent and can only be used once.</p>
           </div>

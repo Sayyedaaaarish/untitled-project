@@ -82,7 +82,7 @@ export function BusinessBuilder() {
 
       <InputConsole
         title="Describe the business"
-        description="One or two sentences is enough — the builder turns it into a full plan."
+        description="One or two sentences is enough, the builder turns it into a full plan."
         collapsed={Boolean(plan)}
         summary={idea || "No brief yet"}
       >

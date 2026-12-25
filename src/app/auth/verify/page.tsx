@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = {
-  title: "Verify your email — WEALTHOS",
+  title: "Verify your email | WEALTHOS",
   description: "Confirm your email address to activate your WEALTHOS account.",
 };
 

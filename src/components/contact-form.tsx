@@ -32,7 +32,7 @@ export function ContactForm() {
     });
     setPending(false);
     if (submitError) {
-      setError(`${submitError} Your message was not sent — please try again.`);
+      setError(`${submitError} Your message was not sent, please try again.`);
       return;
     }
     setSent(true);

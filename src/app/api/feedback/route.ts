@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { feedbackReports } from "@/lib/schema";
 import { fail, ok, parseBody, requireUser } from "@/lib/api";
 import { getSessionUser } from "@/lib/session";
+import { assertRateLimit, rateLimitKey } from "@/lib/rate-limit";
 
 const schema = z.discriminatedUnion("type", [
   z.object({
@@ -40,6 +41,15 @@ export async function POST(request: Request) {
     if (input.type !== "contact" && !sessionUser) {
       return ok({ error: "Sign in to send feedback or report a bug." }, { status: 401 });
     }
+
+    // Contact messages can arrive without a session, so they are throttled by
+    // sender to keep the inbox from being flooded.
+    assertRateLimit(
+      rateLimitKey(request, sessionUser?.id),
+      5,
+      10 * 60_000,
+      "You have sent several messages already. Please wait a few minutes and try again.",
+    );
 
     const row = {
       id: crypto.randomUUID(),

@@ -72,7 +72,7 @@ const PLANS: Plan[] = [
     blurb: "For people building this as a real, ongoing business.",
     features: [
       "500 AI generations each month",
-      "Unlimited saved projects",
+      "Up to 1,000 saved projects",
       "Every studio, every format",
       "Priority access to new templates",
     ],
@@ -192,7 +192,7 @@ export function PricingTable({ livePaymentsEnabled }: { livePaymentsEnabled: boo
         ? { subscription_id: data.subscriptionId }
         : { order_id: data.orderId, amount: data.amount, currency: data.currency ?? "INR" }),
       prefill: { name: user.name ?? "", email: user.email ?? "" },
-      theme: { color: "#10b981" },
+      theme: { color: "#80BFFF" },
       handler: async (response: RazorpayResponse) => {
         setConfirming(true);
         const confirmed = await postJson<{ status?: string; granted?: boolean }>(

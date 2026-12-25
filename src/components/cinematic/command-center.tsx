@@ -165,7 +165,7 @@ export function CommandCenter() {
       <ul className="sr-only">
         {DESKTOP.map((node) => (
           <li key={node.key}>
-            {node.label} — {node.detail}
+            {node.label}, {node.detail}
           </li>
         ))}
       </ul>

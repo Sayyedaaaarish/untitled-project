@@ -40,7 +40,7 @@ export function FeedbackForm() {
     });
     setPending(false);
     if (submitError) {
-      setError(`${submitError} Your report was not sent — please try again.`);
+      setError(`${submitError} Your report was not sent, please try again.`);
       return;
     }
     setSent(true);
@@ -60,7 +60,7 @@ export function FeedbackForm() {
             <span className="success-mark grid h-6 w-6 place-items-center rounded-full bg-ice/15 ring-1 ring-ice/40">
               <Check className="h-3.5 w-3.5 text-ice-800" aria-hidden />
             </span>
-            Thanks — report received
+            Thanks, report received
           </CardTitle>
           <CardDescription>
             The team reads every report during the beta. You can send another one whenever you

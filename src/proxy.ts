@@ -18,6 +18,8 @@ const PROTECTED_PREFIXES = [
   '/projects',
   '/plan',
   '/settings',
+  '/command-center',
+  '/admin',
   '/dev',
 ]
 

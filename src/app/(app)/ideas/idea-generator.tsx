@@ -111,7 +111,7 @@ export function IdeaGenerator() {
   async function buildThis(idea: Idea) {
     setBuilding(idea.name);
     writeIdeaHandoff({
-      idea: `${idea.name} — ${idea.tagline}. ${idea.description}`,
+      idea: `${idea.name}, ${idea.tagline}. ${idea.description}`,
       context: buildContext(idea),
     });
     router.push("/builder?from=idea");
@@ -125,7 +125,7 @@ export function IdeaGenerator() {
     <ToolWorkspace
       tool="ideas"
       title="AI Business Idea Generator"
-      description="Tell the engine what you can do and what you have. It returns one idea you can launch with real money — customers, pricing, competition and the first seven days."
+      description="Tell the engine what you can do and what you have. It returns one idea you can launch with real money, customers, pricing, competition and the first seven days."
       status={
         task.status === "running"
           ? "running"

@@ -4,7 +4,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 
 export const metadata: Metadata = {
-  title: "Terms of Service — WEALTHOS",
+  title: "Terms of Service | WEALTHOS",
   description: "The terms that apply while you use the WEALTHOS private beta.",
 };
 
@@ -68,7 +68,7 @@ export default function TermsPage() {
       <SiteHeader />
       <main className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
         <div className="space-y-3">
-          <h1 className="text-3xl font-semibold tracking-tight">Terms of service</h1>
+          <h1 className="font-display text-4xl font-semibold tracking-tight">Terms of service</h1>
           <p className="text-sm text-muted-foreground">Last updated: 12 December 2026</p>
           <p className="text-muted-foreground">
             These terms apply to your use of the WEALTHOS private beta.

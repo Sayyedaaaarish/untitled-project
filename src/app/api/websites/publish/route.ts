@@ -31,7 +31,7 @@ export async function POST(request: Request) {
 
     if (!hasLandingPage(input.content)) {
       return ok(
-        { error: "Generate the landing page first — there is nothing to publish yet." },
+        { error: "Generate the landing page first, there is nothing to publish yet." },
         { status: 400 },
       );
     }

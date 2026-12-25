@@ -1,8 +1,20 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { getAdminUser } from "@/lib/admin";
-import { authEmail, emailFromAddress, emailProviderLabel, sendEmail } from "@/lib/email";
+import { assertSameOrigin } from "@/lib/api";
+import {
+  authEmail,
+  emailFromAddress,
+  emailProviderLabel,
+  sendEmail,
+  senderDomainStatus,
+} from "@/lib/email";
 
 export const runtime = "nodejs";
+
+const bodySchema = z.object({
+  to: z.email("Enter a valid email address.").optional(),
+});
 
 /**
  * Admin-only: sends a real test email through the configured provider so the
@@ -12,10 +24,12 @@ export async function POST(request: Request) {
   const admin = await getAdminUser();
   if (!admin) return NextResponse.json({ message: "Not found" }, { status: 404 });
 
+  assertSameOrigin(request);
+
   let to = admin.email ?? "";
   try {
-    const body = (await request.json()) as { to?: unknown };
-    if (typeof body?.to === "string" && body.to.includes("@")) to = body.to.trim();
+    const body = bodySchema.parse(await request.json());
+    if (body.to) to = body.to.trim();
   } catch {
     // fall back to the admin's own address
   }
@@ -36,6 +50,8 @@ export async function POST(request: Request) {
     text,
   });
 
+  const domain = await senderDomainStatus();
+
   return NextResponse.json(
     {
       ok: result.ok,
@@ -43,6 +59,8 @@ export async function POST(request: Request) {
       from: emailFromAddress(),
       to,
       error: result.error,
+      hint: result.hint,
+      domain,
     },
     { status: result.ok ? 200 : 502 },
   );

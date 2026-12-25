@@ -37,7 +37,7 @@ function pct(value: number) {
 
 /**
  * Builds the insight list from the entries the user actually recorded.
- * Every figure below comes from the transaction table — nothing is estimated,
+ * Every figure below comes from the transaction table, nothing is estimated,
  * projected or filled in as a placeholder.
  */
 function buildInsights(input: {
@@ -77,7 +77,7 @@ function buildInsights(input: {
     insights.push({
       id: "momentum",
       title: change >= 0 ? "Revenue is climbing" : "Revenue dipped",
-      body: `Revenue for ${monthLabel(current.month)} is ${formatInr(current.revenue)} against ${formatInr(previous.revenue)} in ${monthLabel(previous.month)} — a change of ${pct(change)}.`,
+      body: `Revenue for ${monthLabel(current.month)} is ${formatInr(current.revenue)} against ${formatInr(previous.revenue)} in ${monthLabel(previous.month)}, a change of ${pct(change)}.`,
       tone: change >= 0 ? "positive" : "negative",
     });
   } else if (current.revenue > 0 && !previous) {
@@ -107,7 +107,7 @@ function buildInsights(input: {
     insights.push({
       id: "cost-concentration",
       title: `${topExpense.category} leads your spending`,
-      body: `${formatInr(topExpense.expenses)} of ${formatInr(total.expenses)} recorded costs came from ${topExpense.category} — ${Math.round(share)}% of everything you have logged.`,
+      body: `${formatInr(topExpense.expenses)} of ${formatInr(total.expenses)} recorded costs came from ${topExpense.category}, ${Math.round(share)}% of everything you have logged.`,
       tone: share >= 60 ? "negative" : "neutral",
     });
   }
@@ -118,7 +118,7 @@ function buildInsights(input: {
     insights.push({
       id: "target-pace",
       title: reached ? "Revenue target reached" : "Revenue target in progress",
-      body: `${formatInr(current.revenue)} of the ${formatInr(target.revenueTarget)} revenue target for ${monthLabel(current.month)} — ${progress}% of the way there.`,
+      body: `${formatInr(current.revenue)} of the ${formatInr(target.revenueTarget)} revenue target for ${monthLabel(current.month)}, ${progress}% of the way there.`,
       tone: reached ? "positive" : "neutral",
     });
   }
@@ -128,7 +128,7 @@ function buildInsights(input: {
     insights.push({
       id: "best-month",
       title: "Your strongest month so far",
-      body: `${monthLabel(best.month)} brought in ${formatInr(best.revenue)} — the highest revenue of any month you have recorded.`,
+      body: `${monthLabel(best.month)} brought in ${formatInr(best.revenue)}, the highest revenue of any month you have recorded.`,
       tone: "positive",
     });
   }
@@ -161,7 +161,7 @@ async function enrichWithAi(
   try {
     const result = await generateJson<{ insights: { title: string; body: string }[] }>({
       system:
-        "You are a business analyst for a founder's dashboard. You rewrite factual observations into short, plain, second-person insights. Use only the figures present in the facts you are given — never introduce a number that is not there, never estimate, never invent a metric, and never give generic advice that is not supported by a fact.",
+        "You are a business analyst for a founder's dashboard. You rewrite factual observations into short, plain, second-person insights. Use only the figures present in the facts you are given, never introduce a number that is not there, never estimate, never invent a metric, and never give generic advice that is not supported by a fact.",
       prompt: `Facts (computed from the founder's own records):\n${facts}\n\nObservations:\n${insights.map((i) => `- ${i.title}: ${i.body}`).join("\n")}\n\nRewrite each observation. Keep the same count and the same order. Titles max 60 characters, bodies max 220 characters. Return the same numbers as the facts.`,
       schema: {
         type: "object",
@@ -349,7 +349,7 @@ export async function GET(request: Request) {
         items.push({
           id: "largest-entry",
           label: "Largest single entry",
-          detail: `${formatInr(largest.amount)} — ${largest.type === "revenue" ? "revenue" : "expense"} in ${largest.category}.`,
+          detail: `${formatInr(largest.amount)}, ${largest.type === "revenue" ? "revenue" : "expense"} in ${largest.category}.`,
           date: largest.occurredOn.toISOString(),
           kind: "peak",
         });

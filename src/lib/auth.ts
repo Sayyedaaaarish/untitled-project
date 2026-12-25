@@ -7,6 +7,7 @@ import {
   authEmail,
   emailProviderConfigured,
   logEmailFallback,
+  resetOrigin,
   sendEmail,
   withLiveOrigin,
 } from "./email";
@@ -19,6 +20,39 @@ import {
  */
 const verificationEnabled =
   emailProviderConfigured() && process.env.EMAIL_VERIFICATION_ENABLED === "true";
+
+/**
+ * The hosts better-auth is allowed to serve. When the public URL is known the
+ * list is narrow, so a forged `Host` header cannot be used to build links to
+ * an attacker's domain. Local development keeps the wide list.
+ */
+function allowedHosts(): string[] {
+  const configured = (process.env.BETTER_AUTH_URL ?? "").trim();
+  if (!configured) return ["*"];
+  const hosts = new Set<string>();
+  try {
+    hosts.add(new URL(configured).host);
+  } catch {
+    return ["*"];
+  }
+  if (process.env.NODE_ENV !== "production") {
+    hosts.add("localhost:3000");
+    hosts.add("localhost:4000");
+  }
+  return [...hosts];
+}
+
+/** The live public origin, used for links and origin checks. */
+function publicOrigin(): string {
+  const configured = (process.env.BETTER_AUTH_URL ?? "").trim();
+  if (!configured) return "";
+  try {
+    const url = new URL(configured);
+    return url.origin;
+  } catch {
+    return "";
+  }
+}
 
 export const auth = betterAuth({
   user: {
@@ -39,14 +73,20 @@ export const auth = betterAuth({
     enabled: true,
     requireEmailVerification: verificationEnabled,
     revokeSessionsOnPasswordReset: true,
-    sendResetPassword: async ({ user, url }) => {
-      // Always point the link at the live WEALTHOS domain when one is set,
-      // never at a local dev server or a preview host.
-      const resetUrl = withLiveOrigin(url);
+    // A reset token is valid for one hour and can only be used once:
+    // better-auth stores it in the `verification` table with an expiry and
+    // consumes (deletes) the row the moment the password is changed.
+    resetPasswordTokenExpiresIn: 3600,
+    sendResetPassword: async ({ user, url }, request) => {
+      // Always point the link at the live WEALTHOS domain: the configured
+      // public URL when there is one, otherwise the origin the request
+      // actually arrived on. Never a preview host or a local dev server.
+      const origin = resetOrigin(request?.headers);
+      const resetUrl = withLiveOrigin(url, origin);
       const { html, text } = authEmail({
         heading: "Reset your password",
         sentence:
-          "Someone asked to reset the password for this WEALTHOS account. This link expires in one hour.",
+          "Someone asked to reset the password for this WEALTHOS account. This link works once and expires in one hour.",
         url: resetUrl,
         action: "Reset password",
       });
@@ -103,22 +143,38 @@ export const auth = betterAuth({
     },
   },
   baseURL: {
-    allowedHosts: ["*"],
-    // "auto" trusts both http and https origins, so local development over
-    // http passes the same origin check as the deployed preview.
-    protocol: "auto",
+    allowedHosts: allowedHosts(),
+    // The live origin is known, so trust it exactly. Without one (local
+    // development) keep trusting both http and https so the plain dev server
+    // passes the same origin check as the deployed site.
+    protocol: publicOrigin() ? "https" : "auto",
     fallback: process.env.BETTER_AUTH_URL,
+  },
+  rateLimit: {
+    // Enabled on the live deployment. Local development and the automated
+    // checks stay unlimited so they never trip a limiter by accident.
+    enabled: process.env.NODE_ENV === "production",
+    window: 60,
+    max: 60,
+    customRules: {
+      "/sign-in/email": { window: 60, max: 10 },
+      "/sign-up/email": { window: 60, max: 10 },
+      "/request-password-reset": { window: 300, max: 5 },
+      "/reset-password": { window: 300, max: 10 },
+      "/send-verification-email": { window: 300, max: 5 },
+      "/change-password": { window: 300, max: 10 },
+    },
   },
   advanced: {
     defaultCookieAttributes: {
-      sameSite: "none",
-      secure: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
     },
     // Railway (and other proxies) terminate TLS upstream: honour the
     // forwarded protocol and host so links and cookies use the live domain.
     // Only enabled when the live origin is configured, so local development
     // keeps trusting the plain request host.
-    trustedProxyHeaders: Boolean(process.env.BETTER_AUTH_URL?.trim()),
+    trustedProxyHeaders: Boolean(publicOrigin()),
   },
   secret: process.env.BETTER_AUTH_SECRET,
 });

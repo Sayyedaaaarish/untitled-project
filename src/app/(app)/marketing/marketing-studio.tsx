@@ -53,7 +53,7 @@ export function MarketingStudio() {
     >
       <InputConsole
         title="What are you promoting?"
-        description="Add a focus to steer the campaign — the default is launch awareness and first sales."
+        description="Add a focus to steer the campaign, the default is launch awareness and first sales."
         collapsed={Boolean(kit)}
         summary={[business, focus].filter(Boolean).join(" · ") || "No brief yet"}
       >
@@ -236,7 +236,7 @@ export function MarketingStudio() {
 
             <SaveButton
               kind="marketing"
-              title={`Marketing kit — ${kit.channels[0]?.channel ?? "campaign"}`}
+              title={`Marketing kit, ${kit.channels[0]?.channel ?? "campaign"}`}
               summary={kit.strategy.slice(0, 160)}
               content={{ kit }}
             />

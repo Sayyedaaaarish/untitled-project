@@ -27,7 +27,7 @@ export const LESSONS: Lesson[] = [
       },
       {
         heading: "Ask what they do today",
-        body: "Not “would you buy this?” — people say yes to hypotheticals. Ask what they currently do to solve it, what it costs them, and why the current way is not enough.",
+        body: "Not “would you buy this?”, people say yes to hypotheticals. Ask what they currently do to solve it, what it costs them, and why the current way is not enough.",
       },
       {
         heading: "Ask for money, not feedback",
@@ -216,7 +216,7 @@ export const LESSONS: Lesson[] = [
     steps: [
       {
         heading: "Choose three outcomes for the week",
-        body: "Not a task list — three results. A sale closed, a product shipped, a landing page live.",
+        body: "Not a task list, three results. A sale closed, a product shipped, a landing page live.",
       },
       {
         heading: "Batch similar work",

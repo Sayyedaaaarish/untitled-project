@@ -29,8 +29,14 @@ export NODE_OPTIONS="--max-old-space-size=1024"
 
 log() { printf '%s [dev-supervisor] %s\n' "$(date +%T)" "$1"; }
 
+# Liveness is a TCP connect, not an HTTP request.
+#
+# A route request means "is this page compiled yet?", which takes many seconds
+# on a cold start. The supervisor read that as "the server is down" and started
+# a second server, which then fought the first one for the port. The port
+# being open is the only thing the supervisor needs to know.
 is_up() {
-  curl -fsS -o /dev/null --max-time 5 "http://127.0.0.1:${PORT}/" 2>/dev/null
+  (exec 3<>"/dev/tcp/127.0.0.1/${PORT}") 2>/dev/null
 }
 
 start_server() {
@@ -45,6 +51,12 @@ stop_server() {
   pkill -f "next/dist/bin/next de[v]" 2>/dev/null
   pkill -f "bun run de[v]" 2>/dev/null
   rm -f "$PID_FILE"
+  # Wait for the listening socket to be released, otherwise the next start
+  # fails with EADDRINUSE.
+  for _ in $(seq 1 30); do
+    is_up || break
+    sleep 1
+  done
   log "stopped"
 }
 

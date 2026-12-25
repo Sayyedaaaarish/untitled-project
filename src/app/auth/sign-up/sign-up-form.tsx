@@ -79,7 +79,7 @@ export function SignUpForm() {
   return (
     <Card className="surface">
       <CardHeader>
-        <CardTitle className="text-xl">Create your account</CardTitle>
+        <CardTitle className="font-display text-2xl font-semibold">Create your account</CardTitle>
         <CardDescription>
           Start free. Pro is coming soon for anyone who needs more AI runs.
         </CardDescription>
