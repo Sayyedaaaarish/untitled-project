@@ -71,7 +71,9 @@ export async function POST(request: Request) {
 
   if (event.event === "order.paid" && purchase.type === "one_time") {
     const amount = entity?.amount;
-    if (amount === undefined || amount === purchase.amount) {
+    // The captured amount has to match what was ordered. A mismatch means the
+    // payment was for a different figure and must not mark the order paid.
+    if (amount !== undefined && amount === purchase.amount) {
       await db
         .update(purchases)
         .set({ status: "paid", paidAt: new Date(), updatedAt: new Date() })

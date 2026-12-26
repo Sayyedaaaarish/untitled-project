@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { AlertCircle, Check, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import type { AiStage } from "@/lib/use-ai-task";
 import { cn } from "@/lib/utils";
 
@@ -16,17 +17,20 @@ export function ProgressPanel({
   running,
   elapsed,
   error,
+  onCancel,
   className,
 }: {
   stages: AiStage[];
   running: boolean;
   elapsed: number;
   error?: string | null;
+  onCancel?: () => void;
   className?: string;
 }) {
   const reduceMotion = useReducedMotion();
   const completed = stages.filter((stage) => stage.status === "done").length;
   const current = stages.find((stage) => stage.status === "running");
+  const waiting = running && elapsed >= 20;
 
   return (
     <motion.section
@@ -81,7 +85,13 @@ export function ProgressPanel({
 
         {running && stages.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            Sending your brief to the AI…
+            Working on your request…
+          </p>
+        ) : null}
+
+        {waiting ? (
+          <p className="text-sm text-muted-foreground">
+            This may take a few minutes. We&apos;re working on your result.
           </p>
         ) : null}
       </div>
@@ -89,6 +99,20 @@ export function ProgressPanel({
       {running ? (
         <div className="ws-progress-bar mt-4" aria-hidden>
           <span />
+        </div>
+      ) : null}
+
+      {running && onCancel ? (
+        <div className="mt-4">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="rounded-lg"
+            onClick={onCancel}
+          >
+            Cancel
+          </Button>
         </div>
       ) : null}
 

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { and, eq } from "drizzle-orm";
-import { generateText } from "@/lib/ai";
 import { aiStreamResponse } from "@/lib/ai-stream";
+import { runAssistant } from "@/lib/ai-tasks";
 import { db } from "@/lib/db";
 import { assistantMessages, assistantThreads } from "@/lib/schema";
 import { getSessionUser } from "@/lib/session";
@@ -17,9 +17,6 @@ const schema = z.object({
     .default([]),
 });
 
-const SYSTEM = `You are the WEALTHOS business assistant. You help ordinary people turn skills and ideas into real online businesses.
-Give concrete, prioritised advice with numbers, steps and trade-offs. Ask at most one clarifying question when the request is too vague to answer usefully. Never invent market data, revenue figures or success stories; when you do not know a number, say what the user should measure instead. Keep answers under 400 words unless the user asks for a full plan.`;
-
 export async function POST(request: Request) {
   try {
     const input = await parseBody(request, schema);
@@ -30,6 +27,8 @@ export async function POST(request: Request) {
       writer.stage("context", "Reading your conversation", "running");
       let history: { role: "user" | "assistant"; content: string }[] = input.history;
 
+      // A thread is only read when it belongs to the person asking. A thread
+      // id that belongs to somebody else is ignored rather than followed.
       if (user && input.threadId) {
         const [thread] = await db
           .select()
@@ -49,16 +48,12 @@ export async function POST(request: Request) {
       }
       writer.stage("context", "Reading your conversation", "done");
 
-      writer.stage("answer", "Thinking through your question", "running");
-      const answer = await generateText({
-        system: SYSTEM,
-        prompt: history.length
-          ? `${history.map((m) => `${m.role === "user" ? "User" : "Assistant"}: ${m.content}`).join("\n\n")}\n\nUser: ${input.message}`
-          : input.message,
-        temperature: 0.6,
-      });
-      writer.stage("answer", "Thinking through your question", "done");
+      const { answer } = await runAssistant(
+        { writer, signal: request.signal },
+        { message: input.message, history },
+      );
 
+      // A signed-out visitor gets the answer but no saved thread.
       if (!user) return { answer };
 
       writer.stage("save", "Saving this conversation", "running");

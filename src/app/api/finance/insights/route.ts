@@ -152,6 +152,7 @@ function buildInsights(input: {
 async function enrichWithAi(
   insights: Insight[],
   facts: string,
+  signal?: AbortSignal,
 ): Promise<{ insights: Insight[]; source: "ai" | "computed"; status: "ok" | "unavailable" }> {
   const allowed = new Set<string>();
   const numbers = facts.match(/[\d.,%]+/g) ?? [];
@@ -160,6 +161,8 @@ async function enrichWithAi(
 
   try {
     const result = await generateJson<{ insights: { title: string; body: string }[] }>({
+      feature: "finance-insights",
+      signal,
       system:
         "You are a business analyst for a founder's dashboard. You rewrite factual observations into short, plain, second-person insights. Use only the figures present in the facts you are given, never introduce a number that is not there, never estimate, never invent a metric, and never give generic advice that is not supported by a fact.",
       prompt: `Facts (computed from the founder's own records):\n${facts}\n\nObservations:\n${insights.map((i) => `- ${i.title}: ${i.body}`).join("\n")}\n\nRewrite each observation. Keep the same count and the same order. Titles max 60 characters, bodies max 220 characters. Return the same numbers as the facts.`,
@@ -404,7 +407,7 @@ export async function GET(request: Request) {
             `${monthLabel(m.month)}: revenue ${formatInr(m.revenue)}, expenses ${formatInr(m.expenses)}, profit ${formatInr(m.profit)}, entries ${m.count}`,
         ),
       ].join("\n");
-      const enriched = await enrichWithAi(computed, facts);
+      const enriched = await enrichWithAi(computed, facts, request.signal);
       insights = enriched.insights;
       source = enriched.source;
       aiStatus = enriched.status;

@@ -4,7 +4,7 @@ import { z } from "zod";
 import { getSessionUser } from "./session";
 import { assertWithinLimit, PlanLimitError } from "./limits";
 import { getGuestAiUsage, setGuestAiUsage, GUEST_AI_LIMIT } from "./guest-usage";
-import { AiProviderError } from "./ai";
+import { AiProviderError, aiErrorStatus } from "./ai";
 import { assertRateLimit, rateLimitKey, RateLimitError } from "./rate-limit";
 
 export class UnauthorizedError extends Error {}
@@ -75,7 +75,13 @@ export function fail(error: unknown) {
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
   if (error instanceof AiProviderError) {
-    return NextResponse.json({ error: error.message, code: "AI_UNAVAILABLE" }, { status: 503 });
+    const status = aiErrorStatus(error.code);
+    const headers: Record<string, string> = {};
+    if (error.retryAfterSeconds) headers["Retry-After"] = String(error.retryAfterSeconds);
+    return NextResponse.json(
+      { error: error.userMessage, code: error.code },
+      { status, headers },
+    );
   }
   if (error instanceof z.ZodError) {
     const message = error.issues[0]?.message ?? "That input is not valid.";

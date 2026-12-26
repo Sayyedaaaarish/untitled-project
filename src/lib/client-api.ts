@@ -60,6 +60,7 @@ export async function postAiStream<T>(
   url: string,
   body: unknown,
   onEvent: (event: AiStreamEvent) => void,
+  signal?: AbortSignal,
 ): Promise<{ data?: T; error?: string; code?: string }> {
   let res: Response;
   try {
@@ -67,8 +68,10 @@ export async function postAiStream<T>(
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
+      signal,
     });
-  } catch {
+  } catch (error) {
+    if (isAbort(error)) return { error: "Generation cancelled.", code: "AI_CANCELLED" };
     return { error: "Could not reach the server. Check your connection and try again." };
   }
 
@@ -130,7 +133,8 @@ export async function postAiStream<T>(
     }
     buffer += decoder.decode();
     if (buffer) handleLine(buffer);
-  } catch {
+  } catch (error) {
+    if (isAbort(error)) return { error: "Generation cancelled.", code: "AI_CANCELLED" };
     return {
       error: "The connection dropped while the AI was working. Please try again.",
     };
@@ -141,4 +145,14 @@ export async function postAiStream<T>(
     return { error: "The AI did not return a result. Please try again." };
   }
   return { data };
+}
+
+/** True when a fetch was stopped by an AbortController rather than failing. */
+function isAbort(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "name" in error &&
+    (error as { name?: string }).name === "AbortError"
+  );
 }

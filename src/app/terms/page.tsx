@@ -26,7 +26,7 @@ const SECTIONS: { heading: string; body: string[] }[] = [
   {
     heading: "Payments in the beta",
     body: [
-      "No real payment is taken during the private beta. Any checkout shown in WEALTHOS is a clearly labelled simulation used for testing. It moves no money, creates no charge on your card or bank account, and does not entitle you to a paid plan.",
+      "No real payment is taken during the private beta. Paid plans are not open for purchase and no card can be charged. Any checkout our own developers use internally is a clearly labelled test transaction: it moves no money, creates no charge on your card or bank account, and does not entitle anyone to a paid plan.",
       "If paid plans are enabled later, they will be billed through a named payment provider on the terms they present at checkout, and only then will a purchase become real.",
     ],
   },

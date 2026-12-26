@@ -108,8 +108,14 @@ const STEPS = [
 
 const FLOATING_CHIPS = ["Idea", "Plan", "Brand", "Product", "Storefront", "Campaign", "Revenue"];
 
-/** Headline words, each with its own reveal delay. */
-const HEADLINE = ["Your", "Ideas.", "Your", "Empire.", "Your", "Future."];
+/**
+ * Hero headline words, each with its own reveal delay.
+ *
+ * The wording names what the platform actually does rather than promising an
+ * outcome: it develops the idea, plans the business and works towards the
+ * first sale.
+ */
+const HEADLINE = ["Develop", "your", "idea.", "Plan", "the", "business."];
 
 /**
  * Reads the signed-in user's own ledger.
@@ -195,17 +201,10 @@ async function loadLiveFigures(userId: string): Promise<WealthPreviewData | null
 }
 
 export const metadata: Metadata = {
-  title: "WEALTHOS | Build a business from your first idea",
+  title: "WEALTHOS | Develop your idea, plan the business",
   description:
-    "WEALTHOS is an AI business operating system. Generate a business idea, build the plan, product, landing page and campaign, then track the money you actually make.",
+    "WEALTHOS helps you develop a business idea, write the plan, design the product, publish a landing page, plan the launch and record the money as it arrives.",
   alternates: { canonical: "/" },
-  openGraph: {
-    title: "WEALTHOS | Build a business from your first idea",
-    description:
-      "Generate a business idea, build the plan, product, landing page and campaign, then track the money you actually make.",
-    type: "website",
-    siteName: "WEALTHOS",
-  },
 };
 
 export default async function HomePage() {
@@ -256,7 +255,7 @@ export default async function HomePage() {
                 >
                   <span
                     className={
-                      index === 1 || index === 3 ? "text-gradient-ice mr-[0.25em]" : "mr-[0.25em]"
+                      index === 2 || index === 5 ? "text-gradient-ice mr-[0.25em]" : "mr-[0.25em]"
                     }
                   >
                     {word}
@@ -269,8 +268,9 @@ export default async function HomePage() {
               className="mx-auto mt-7 max-w-xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg"
               style={{ animation: "wealthos-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) 1s both" }}
             >
-              Eight connected studios that take an idea from a first thought to real money, 
-              with a dashboard that only ever shows what you have actually recorded.
+              Eight connected studios: generate a business idea, write the plan, design the
+              product, publish a landing page, plan the launch, and record the money as it
+              arrives. The dashboard only ever shows figures you entered yourself.
             </p>
 
             <div
@@ -283,8 +283,8 @@ export default async function HomePage() {
                   size="lg"
                   className="pressable-lift wealthos-sheen relative h-12 w-full overflow-hidden rounded-xl border border-white/70 bg-gradient-to-r from-[#80BFFF] to-[#A9DCFF] px-7 text-base font-semibold text-[#0B2B4A] shadow-[0_20px_45px_-22px_rgb(61_147_232/0.75)] transition-transform duration-300 hover:scale-[1.02] has-[>svg]:px-7 sm:w-auto"
                 >
-                  <Link href="/command-center">
-                    Explore WEALTHOS
+                  <Link href={user ? "/command-center" : "/auth/sign-up"}>
+                    {user ? "Open command center" : "Create free account"}
                     <ArrowRight className="icon-nudge h-4 w-4" aria-hidden />
                   </Link>
                 </Button>
@@ -297,7 +297,7 @@ export default async function HomePage() {
                   className="pressable-lift h-12 w-full rounded-xl border-border bg-white px-7 text-base font-medium text-foreground shadow-[0_18px_40px_-30px_rgb(16_24_40/0.5)] backdrop-blur transition-all duration-300 hover:border-ice/50 hover:bg-ice-50 hover:text-ice-900 has-[>svg]:px-7 sm:w-auto"
                 >
                   <Link href="#tools">
-                    Discover the Tools
+                    See what each tool does
                     <ArrowRight className="icon-nudge ml-2 h-4 w-4" aria-hidden />
                   </Link>
                 </Button>
@@ -572,10 +572,10 @@ export default async function HomePage() {
                 Start with what you already have
               </h2>
               <p className="mt-4 text-muted-foreground">
-                Everything you need to discover opportunities, build businesses, and create
-                lasting wealth, all in one platform. No capital needed. No team. Pick an idea
-                that fits your week, build it with the studios, and track the money as it
-                lands.
+                Pick an idea that fits the time and money you actually have. Build the plan,
+                the product, the landing page and the campaign in the same workspace, then
+                record every rupee that moves so the dashboard shows your real numbers and
+                nothing else.
               </p>
               <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
                 <Magnetic className="w-full sm:w-auto">
@@ -603,7 +603,7 @@ export default async function HomePage() {
               </div>
 
               <p className="font-display mt-10 text-2xl font-semibold italic tracking-tight text-foreground sm:text-3xl">
-                Your Ideas. Your Empire. Your Future.
+                Your idea, your plan, your first sale.
               </p>
             </div>
           </Reveal>

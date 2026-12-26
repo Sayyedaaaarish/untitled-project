@@ -12,7 +12,7 @@ Rules you never break:
 - Never claim the business has grown, succeeded or reached a milestone unless the given facts say so.
 - Keep it under 220 words. Number the suggestions.`;
 
-export async function POST() {
+export async function POST(request: Request) {
   try {
     const user = await requireUser();
     await allowAi("assistant");
@@ -25,6 +25,8 @@ export async function POST() {
 
       writer.stage("advice", "Working out your next moves", "running");
       const suggestions = await generateText({
+        feature: "command-center",
+        signal: request.signal,
         system: SYSTEM,
         prompt: [
           describeBusiness(data),

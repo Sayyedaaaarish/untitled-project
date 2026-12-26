@@ -94,7 +94,8 @@ export function MarketingStudio() {
           running
           elapsed={task.elapsed}
           error={task.error}
-        />
+              onCancel={task.cancel}
+            />
       ) : null}
 
       {task.error && !task.running ? (

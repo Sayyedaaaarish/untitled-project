@@ -518,6 +518,7 @@ export function CommandCenterView({
               running={task.running}
               elapsed={task.elapsed}
               error={task.error}
+              onCancel={task.cancel}
             />
           ) : null}
 

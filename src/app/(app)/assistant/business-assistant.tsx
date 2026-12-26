@@ -201,6 +201,7 @@ export function BusinessAssistant() {
               running
               elapsed={task.elapsed}
               className="mt-4"
+              onCancel={task.cancel}
             />
           ) : null}
 

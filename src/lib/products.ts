@@ -20,7 +20,7 @@ export const PRODUCTS: Product[] = [
     amountInr: 1499,
     features: [
       "500 AI generations per month across all studios",
-      "Unlimited saved projects",
+      "Up to 1,000 saved projects",
       "Published landing pages and full-length plans",
       "Priority access to new business templates",
     ],
@@ -35,7 +35,7 @@ export const PRODUCTS: Product[] = [
     features: [
       "Everything in Pro, for twelve months",
       "500 AI generations per month",
-      "Unlimited saved projects",
+      "Up to 1,000 saved projects",
       "Two months free compared to monthly billing",
     ],
     active: true,

@@ -12,6 +12,7 @@ import { db } from "@/lib/db";
 import { desc, eq } from "drizzle-orm";
 import { purchases } from "@/lib/schema";
 import { formatInr } from "@/lib/format";
+import { getAdminUser } from "@/lib/admin";
 import { livePaymentsEnabled, simulatedCheckoutEnabled, SIMULATED_PROVIDER } from "@/lib/payments";
 
 export const metadata: Metadata = {
@@ -37,6 +38,9 @@ export default async function PlanPage() {
   );
   const live = livePaymentsEnabled();
   const simulated = simulatedCheckoutEnabled();
+  // The internal test checkout link is only shown to an administrator.
+  const admin = await getAdminUser();
+  const isAdmin = Boolean(admin);
 
   return (
     <div className="space-y-8">
@@ -74,7 +78,8 @@ export default async function PlanPage() {
           ) : (
             <p>
               Free plan: 10 AI generations each month and up to 25 saved projects. Pro is
-              priced and coming soon, no payment is collected until Razorpay goes live.
+              priced and coming soon, and no payment is collected while paid plans are
+              closed.
             </p>
           )}
         </CardContent>
@@ -86,14 +91,13 @@ export default async function PlanPage() {
           <PaymentsNotice />
         </div>
         <PricingTable livePaymentsEnabled={live} />
-        {simulated ? (
+        {simulated && isAdmin ? (
           <div className="mt-4 rounded-lg border border-dashed border-amber-400/40 bg-amber-400/5 px-3 py-3 text-sm text-amber-100">
             <p className="font-medium">Development testing</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              A simulated checkout is available for testing only. It records a transaction
-              clearly marked{" "}
-              <span className="font-semibold uppercase">TEST</span>, collects no payment
-              details and never upgrades your plan.
+              A simulated checkout is available for internal testing only. It records a
+              transaction clearly marked as a test, collects no payment details and never
+              upgrades your plan.
             </p>
             <Button asChild variant="outline" size="sm" className="mt-3 rounded-lg">
               <Link href="/dev/checkout">Open simulated checkout</Link>

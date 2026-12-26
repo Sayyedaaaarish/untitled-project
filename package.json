@@ -19,7 +19,9 @@
     "test:onboarding": "bun scripts/onboarding-check.ts",
     "test:dashboard": "bun scripts/dashboard-check.ts",
     "test:full": "bun scripts/full-check.ts",
-    "email:check": "bun scripts/email-check.ts"
+    "email:check": "bun scripts/email-check.ts",
+    "test:ai": "bun --conditions react-server scripts/ai-reliability-check.ts",
+    "test:ai:tasks": "bun --conditions react-server scripts/ai-routes-check.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
@@ -74,6 +76,7 @@
     "react-hook-form": "^7.66.1",
     "react-resizable-panels": "^4",
     "recharts": "3.8.0",
+    "server-only": "0.0.1",
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.4.0",
     "tailwindcss-animate": "^1.0.7",

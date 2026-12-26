@@ -29,8 +29,7 @@ export async function POST(request: Request) {
     if (!livePaymentsEnabled()) {
       return ok(
         {
-          error:
-            "Real checkout is not enabled on this deployment. Pro is coming soon, use the simulated TEST checkout for development testing.",
+          error: "Paid plans are not available yet. Pro is coming soon.",
         },
         { status: 503 },
       );

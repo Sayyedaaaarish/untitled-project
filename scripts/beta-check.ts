@@ -240,11 +240,19 @@ try {
   );
   check("a visitor can send a contact message", typeof (contact?.id as string) === "string");
 
-  // Payments stay simulated during the beta
+  // Paid plans stay closed during the beta
   const pricingText = await (await fetch(`${BASE}/pricing`)).text();
   check(
-    "the pricing page says payments are simulated",
-    /simulat|demo mode/i.test(pricingText),
+    "the pricing page says paid plans are not available yet",
+    /not available yet|coming soon/i.test(pricingText),
+  );
+  check(
+    "the pricing page marks the paid plans as coming soon",
+    /coming soon/i.test(pricingText),
+  );
+  check(
+    "the pricing page shows no developer test-checkout instructions",
+    !/simulated checkout|open simulated|TEST checkout/i.test(pricingText),
   );
   const liveCheckout = await authed(userA, "/api/payments/checkout", {
     method: "POST",
@@ -252,6 +260,26 @@ try {
     body: JSON.stringify({ purchaseId: "any" }),
   });
   check("real checkout is refused during the beta", liveCheckout.status === 503, `status ${liveCheckout.status}`);
+  const purchasesAttempt = await authed(userA, "/api/payments/purchases", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ productId: "wealthos-pro-monthly" }),
+  });
+  check(
+    "a paid plan cannot be started during the beta",
+    purchasesAttempt.status === 503,
+    `status ${purchasesAttempt.status}`,
+  );
+  const simulateAttempt = await authed(userA, "/api/payments/simulate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ productId: "wealthos-pro-monthly" }),
+  });
+  check(
+    "an ordinary user cannot reach the developer test checkout",
+    simulateAttempt.status === 404 || simulateAttempt.status === 503,
+    `status ${simulateAttempt.status}`,
+  );
 
   // Sign out
   const signOut = await authed(userA, "/api/auth/sign-out", {

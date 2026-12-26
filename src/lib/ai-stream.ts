@@ -27,7 +27,7 @@ export function describeAiError(error: unknown): { message: string; code?: strin
   if (error instanceof PlanLimitError) return { message: error.message, code: "PLAN_LIMIT" };
   if (error instanceof ValidationError) return { message: error.message };
   if (error instanceof AiProviderError) {
-    return { message: error.message, code: "AI_UNAVAILABLE" };
+    return { message: error.userMessage, code: error.code };
   }
   if (error instanceof Error) return { message: error.message };
   return { message: "Something went wrong. Please try again." };

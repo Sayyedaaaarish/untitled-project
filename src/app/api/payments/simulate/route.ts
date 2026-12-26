@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { purchases } from "@/lib/schema";
 import { fail, ok, parseBody, requireUser } from "@/lib/api";
+import { getAdminUser } from "@/lib/admin";
 import { getProduct } from "@/lib/products";
 import {
   SIMULATED_PROVIDER,
@@ -39,6 +40,13 @@ export async function POST(request: Request) {
         },
         { status: 503 },
       );
+    }
+
+    // Server-side authorisation. Hiding the button is not enough: the endpoint
+    // itself is limited to an administrator on the account.
+    const admin = await getAdminUser();
+    if (!admin) {
+      return ok({ error: "Not found" }, { status: 404 });
     }
 
     const input = await parseBody(request, schema);

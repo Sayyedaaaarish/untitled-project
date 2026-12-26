@@ -1,6 +1,17 @@
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import { auth } from "./auth";
+
+/**
+ * Sends the browser to another page.
+ *
+ * `next/navigation` is loaded on demand rather than at the top of the file,
+ * so this module can also be imported by server-side scripts that run outside
+ * a React tree.
+ */
+async function redirectTo(path: string): Promise<void> {
+  const { redirect } = await import("next/navigation");
+  redirect(path);
+}
 
 /**
  * Guards a page that only makes sense for a signed-in user.
@@ -9,9 +20,9 @@ import { auth } from "./auth";
 export async function requireSessionPage(path: string): Promise<SessionUser> {
   const user = await getSessionUser();
   if (!user) {
-    redirect(`/auth/sign-in?redirectTo=${encodeURIComponent(path)}`);
+    await redirectTo(`/auth/sign-in?redirectTo=${encodeURIComponent(path)}`);
   }
-  return user;
+  return user as SessionUser;
 }
 
 /**
@@ -20,9 +31,9 @@ export async function requireSessionPage(path: string): Promise<SessionUser> {
 export async function requireUserPage(): Promise<SessionUser> {
   const user = await getSessionUser();
   if (!user) {
-    redirect("/auth/sign-in");
+    await redirectTo("/auth/sign-in");
   }
-  return user;
+  return user as SessionUser;
 }
 
 /**

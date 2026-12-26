@@ -30,17 +30,47 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+export const viewport: Viewport = {
+  themeColor: "#fafcff",
+};
+
+/**
+ * The canonical origin of the live site.
+ *
+ * It is read from the environment so the same code produces a correct
+ * canonical URL and share image on every deployment. Nothing is hard-coded to
+ * a preview or local host.
+ */
+const siteUrl = (
+  process.env.NEXT_PUBLIC_APP_URL ??
+  process.env.PUBLIC_APP_URL ??
+  process.env.BETTER_AUTH_URL ??
+  ""
+).replace(/\/+$/, "");
+
 export const metadata: Metadata = {
+  metadataBase: siteUrl ? new URL(siteUrl) : undefined,
   title: {
-    default: "WEALTHOS | Your Ideas. Your Empire. Your Future.",
+    default: "WEALTHOS | Develop your idea, plan the business",
     template: "%s",
   },
   description:
-    "Everything you need to discover opportunities, build businesses, and create lasting wealth, all in one platform.",
-};
-
-export const viewport: Viewport = {
-  themeColor: "#fafcff",
+    "WEALTHOS helps you develop a business idea, write the plan, design the product, publish a landing page and record the money as it arrives.",
+  openGraph: {
+    type: "website",
+    siteName: "WEALTHOS",
+    title: "WEALTHOS | Develop your idea, plan the business",
+    description:
+      "Generate a business idea, write the plan, design the product, publish a landing page and record the money as it arrives.",
+    images: [{ url: "/og-image.png", width: 1200, height: 630, alt: "WEALTHOS" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "WEALTHOS | Develop your idea, plan the business",
+    description:
+      "Generate a business idea, write the plan, design the product, publish a landing page and record the money as it arrives.",
+    images: ["/og-image.png"],
+  },
 };
 
 export default function RootLayout({

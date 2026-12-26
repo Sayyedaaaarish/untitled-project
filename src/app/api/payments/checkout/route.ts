@@ -18,8 +18,7 @@ export async function POST(request: Request) {
     if (!livePaymentsEnabled()) {
       return ok(
         {
-          error:
-            "Real checkout is not enabled on this deployment. Razorpay needs a verified merchant and live server credentials before any payment can be processed. Pro is coming soon.",
+          error: "Paid plans are not available yet. Pro is coming soon.",
         },
         { status: 503 },
       );
